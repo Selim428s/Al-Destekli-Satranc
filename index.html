@@ -1,606 +1,213 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Al destekli Satranç</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Chess.js for move rules and validation -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
-    <!-- Google Fonts Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    
-    <!-- Custom Chess App Favicon & Icon for WebIntoApp/Mobile -->
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='100' fill='%23047857'/><circle cx='256' cy='160' r='60' fill='%23ffffff'/><path d='M200 240 C200 220, 312 220, 312 240 L290 350 L222 350 Z' fill='%23ffffff'/><rect x='180' y='350' width='152' height='30' rx='10' fill='%23ffffff'/><rect x='156' y='390' width='200' height='40' rx='15' fill='%23ffffff'/></svg>">
-    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='100' fill='%23047857'/><circle cx='256' cy='160' r='60' fill='%23ffffff'/><path d='M200 240 C200 220, 312 220, 312 240 L290 350 L222 350 Z' fill='%23ffffff'/><rect x='180' y='350' width='152' height='30' rx='10' fill='%23ffffff'/><rect x='156' y='390' width='200' height='40' rx='15' fill='%23ffffff'/></svg>">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Satranç oyununu indir</title>
+<meta name="description" content="Yapay zekaya karşı veya arkadaşınla çevrimiçi satranç oyna. Android ve Windows için ücretsiz indir, istersen tarayıcıda oyna.">
+<meta name="theme-color" content="#2f5a34">
+<meta property="og:title" content="Satranç oyununu indir">
+<meta property="og:description" content="Yapay zekaya karşı veya arkadaşınla çevrimiçi oyna. Android ve Windows için ücretsiz.">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+@font-face { font-family: Rubik; src: url(rubik-latin-ext-wght-normal.woff2) format('woff2'); font-weight: 300 900; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+@font-face { font-family: Rubik; src: url(rubik-latin-wght-normal.woff2) format('woff2'); font-weight: 300 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02DC, U+2000-206F, U+20AC, U+2212; }
+:root { --koyu: #17331d; --yesil: #2f5a34; --kare: #739552; --acik: #ebecd0; --beyaz: #fbfcf3; --sari: #ffd24a; }
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; font: 17px/1.55 Rubik, system-ui, sans-serif; color: var(--koyu); background: var(--beyaz); }
+.ic { width: min(1120px, 100% - 40px); margin: 0 auto; }
+h1, h2, h3, p { margin: 0; }
+h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; font-weight: 800; letter-spacing: -.02em; text-wrap: balance; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--sari); outline-offset: 3px; }
 
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            user-select: none;
-            overflow-x: hidden;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: scale(0.95); }
-            to { opacity: 1; transform: scale(1); }
-        }
-        .animate-fade-in {
-            animation: fadeIn 0.3s ease-out forwards;
-        }
-        @keyframes pulsePawn {
-            0% { transform: scale(1); opacity: 0.8; }
-            50% { transform: scale(1.15); opacity: 1; text-shadow: 0 0 25px rgba(16, 185, 129, 0.9); }
-            100% { transform: scale(1); opacity: 0.8; }
-        }
-        .pawn-splash {
-            animation: pulsePawn 1.5s infinite ease-in-out;
-        }
-    </style>
+.ust { background: var(--yesil); color: #fff; }
+.ust .ic { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 480px); gap: 64px; align-items: center; padding: 56px 0 64px; }
+h1 { font-size: clamp(60px, 9.5vw, 118px); line-height: .95; font-weight: 900; letter-spacing: -.045em; margin-left: -.04em; }
+.soz { font-size: 20px; line-height: 1.45; margin-top: 20px; max-width: 25em; }
+.indir { display: grid; gap: 12px; margin-top: 32px; max-width: 400px; }
+.dugme { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 64px; padding: 10px 20px; border-radius: 10px; background: #fff; color: var(--koyu); text-decoration: none; font-weight: 700; font-size: clamp(16px, 4.6vw, 18px); }
+.dugme { white-space: nowrap; }
+.dugme small { font-weight: 500; font-size: 14px; text-align: right; }
+.dugme.benim { background: var(--sari); order: -1; }
+.dugme:hover { background: var(--acik); }
+.dugme.benim:hover { background: #ffc21a; }
+.dugme[aria-disabled=true] { background: #56795a; color: #fff; pointer-events: none; }
+.web { margin-top: 18px; font-size: 17px; }
+.web a { font-weight: 700; text-underline-offset: 4px; display: inline-block; padding: 6px 0; }
+
+.bulmaca p { font-size: 18px; font-weight: 600; min-height: 3.1em; display: flex; align-items: flex-end; padding-bottom: 12px; }
+.tahta { display: grid; grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr)); aspect-ratio: 1; border-radius: 6px; overflow: hidden; touch-action: manipulation; }
+.tahta button { border: 0; padding: 0; background: var(--acik); position: relative; cursor: pointer; display: grid; place-items: center; }
+.tahta button.k { background: var(--kare); }
+.tahta button.sec { background: var(--sari); }
+.tahta button.git::after { content: ''; position: absolute; width: 30%; height: 30%; border-radius: 50%; background: rgba(23, 51, 29, .42); }
+.tahta button.mat { background: #d9482b; }
+.tahta svg { width: 86%; height: 86%; display: block; }
+.tahta button:focus-visible { outline-offset: -4px; outline-color: #17331d; }
+
+.ozellik { padding: 88px 0; }
+.ozellik ul { list-style: none; padding: 0; margin: 48px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+.ozellik img { display: block; width: 100%; height: auto; aspect-ratio: 390 / 580; object-fit: cover; border-radius: 6px; background: #030712; }
+.ozellik h3 { font-size: 22px; line-height: 1.2; margin: 20px 0 6px; font-weight: 700; }
+
+.kur { background: var(--acik); padding: 80px 0; }
+.kur .iki { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; margin-top: 40px; }
+.kur h3 { font-size: 24px; font-weight: 700; }
+.kur ol { margin: 14px 0 0; padding-left: 1.3em; }
+.kur li { margin: 10px 0; padding-left: 4px; }
+.kur li::marker { font-weight: 800; }
+.not { margin-top: 40px; max-width: 44em; }
+.not + .not { margin-top: 12px; }
+
+footer { background: var(--koyu); color: #fff; padding: 28px 0; }
+footer .ic { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
+
+@media (max-width: 860px) {
+  .ust .ic { grid-template-columns: minmax(0, 1fr); gap: 36px; padding: 32px 0 44px; }
+  .soz { font-size: 18px; margin-top: 14px; }
+  .indir { max-width: none; margin-top: 24px; }
+  .bulmaca { max-width: 480px; width: 100%; }
+  .ozellik, .kur { padding: 56px 0; }
+  .ozellik ul { grid-template-columns: minmax(0, 1fr); gap: 36px; margin-top: 32px; }
+  .ozellik li { max-width: 420px; }
+  .kur .iki { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
 </head>
-<body class="bg-gray-950 text-white min-h-screen flex flex-col items-center justify-center relative">
-
-    <!-- Background Chessboard Pattern filling the screen -->
-    <div id="bg-board" class="absolute inset-0 opacity-15 pointer-events-none grid grid-cols-8 grid-rows-8 z-0"></div>
-
-    <!-- Main Container -->
-    <div id="app-container" class="relative z-10 w-full max-w-md mx-auto p-4 flex flex-col items-center justify-center min-h-screen">
-        
-        <!-- 1. SPLASH SCREEN (Pawn Intro) -->
-        <div id="screen-splash" class="flex flex-col items-center justify-center space-y-6 transition-opacity duration-700">
-            <div class="text-8xl md:text-9xl pawn-splash filter drop-shadow-2xl">♟️</div>
-            <h1 class="text-3xl font-extrabold tracking-wider text-emerald-400">Al destekli Satranç</h1>
-            <p class="text-sm text-gray-400 animate-pulse">Yükleniyor...</p>
-        </div>
-
-        <!-- 2. MAIN MENU SCREEN -->
-        <div id="screen-main-menu" class="hidden w-full flex flex-col items-center animate-fade-in">
-            <div class="bg-emerald-700 bg-opacity-95 backdrop-blur-md p-8 rounded-2xl shadow-2xl w-full text-center border-2 border-emerald-500 space-y-6">
-                <h1 class="text-3xl font-extrabold tracking-tight text-white mb-6 drop-shadow">Al destekli Satranç</h1>
-                
-                <div class="space-y-4 w-full">
-                    <button onclick="showScreen('screen-play-menu')" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-lg">
-                        --- Oyna ---
-                    </button>
-                    <button onclick="openModal('Yakında eklenecek')" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-lg">
-                        --- Ayarlar---
-                    </button>
-                    <button onclick="openModal('Oyundan çıkmak için tarayıcı sekmesini kapatabilirsiniz.')" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-lg">
-                        --- Oyundan çık ---
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- 3. PLAY MENU SCREEN -->
-        <div id="screen-play-menu" class="hidden w-full flex flex-col items-center animate-fade-in">
-            <div class="bg-emerald-700 bg-opacity-95 backdrop-blur-md p-8 rounded-2xl shadow-2xl w-full text-center border-2 border-emerald-500 space-y-6">
-                <h2 class="text-2xl font-extrabold text-white mb-6">Oyun Modu</h2>
-                
-                <div class="space-y-4 w-full">
-                    <button onclick="showScreen('screen-single-menu')" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-semibold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-md px-2">
-                        Tek kişi ile oyna (AI ile)
-                    </button>
-                    <button onclick="openModal('Yakında eklenecek')" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-semibold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-md">
-                        İki kişi ile oyna
-                    </button>
-                    <button onclick="showScreen('screen-main-menu')" class="w-full py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition transform active:scale-95 border border-gray-700 text-sm mt-4">
-                        --- Geri ---
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- 3.5 DIFFICULTY SELECTION SCREEN (Ayarla Pop-up/Menü) -->
-        <div id="screen-difficulty-menu" class="hidden w-full flex flex-col items-center animate-fade-in">
-            <div class="bg-emerald-700 bg-opacity-95 backdrop-blur-md p-8 rounded-2xl shadow-2xl w-full text-center border-2 border-emerald-500 space-y-4">
-                <h2 class="text-2xl font-extrabold text-white mb-2">Yapay Zeka Ayarları</h2>
-                <p class="text-xs text-emerald-100 mb-4">Bir zorluk seviyesi seçin:</p>
-                
-                <div class="space-y-3 w-full">
-                    <button onclick="selectDifficultyAndGoNext('easy')" class="w-full py-3.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-md flex items-center justify-between px-6">
-                        <span>🌱 Kolay</span>
-                        <span class="text-xs text-emerald-300 font-normal">Hatalar yapar</span>
-                    </button>
-                    <button onclick="selectDifficultyAndGoNext('medium')" class="w-full py-3.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-md flex items-center justify-between px-6">
-                        <span>⚔️ Normal</span>
-                        <span class="text-xs text-emerald-300 font-normal">İnsan Seviyesi</span>
-                    </button>
-                    <button onclick="selectDifficultyAndGoNext('hard')" class="w-full py-3.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-md flex items-center justify-between px-6">
-                        <span>🏆 Zor</span>
-                        <span class="text-xs text-yellow-300 font-normal">Usta Seviyesi</span>
-                    </button>
-                    <button onclick="showScreen('screen-single-menu')" class="w-full py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition transform active:scale-95 border border-gray-700 text-sm mt-3">
-                        --- Geri ---
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- 4. SINGLE PLAYER MENU SCREEN -->
-        <div id="screen-single-menu" class="hidden w-full flex flex-col items-center animate-fade-in">
-            <div class="bg-emerald-700 bg-opacity-95 backdrop-blur-md p-8 rounded-2xl shadow-2xl w-full text-center border-2 border-emerald-500 space-y-6">
-                <h2 class="text-2xl font-extrabold text-white mb-2">Tek Kişi ile Oyna (AI ile)</h2>
-                <div id="selected-diff-badge" class="inline-block bg-emerald-900 text-emerald-200 text-xs px-3 py-1 rounded-full border border-emerald-500 mb-2">Zorluk: Normal</div>
-                
-                <div class="space-y-4 w-full">
-                    <button onclick="startChessGame()" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-lg">
-                        --- Başla ---
-                    </button>
-                    <button onclick="showScreen('screen-difficulty-menu')" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-semibold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-md">
-                        --- Ayarla ---
-                    </button>
-                    <button onclick="showScreen('screen-play-menu')" class="w-full py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition transform active:scale-95 border border-gray-700 text-sm mt-4">
-                        --- Geri ---
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- 5. GAME SCREEN -->
-        <div id="screen-game" class="hidden w-full flex flex-col items-center animate-fade-in max-w-lg">
-            <div class="w-full flex justify-between items-center mb-3 bg-gray-900 p-3 rounded-xl border border-gray-800 shadow">
-                <div id="game-status" class="text-sm font-semibold text-emerald-400">Oyun Başladı!</div>
-                <button onclick="showScreen('screen-main-menu')" class="px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg shadow transition">Menüye Dön</button>
-            </div>
-
-            <!-- Chessboard UI -->
-            <div id="chessboard-container" class="w-full aspect-square bg-emerald-900 p-2 rounded-2xl shadow-2xl border-4 border-emerald-700 relative">
-                <div id="chessboard-grid" class="w-full h-full grid grid-cols-8 grid-rows-8 rounded-lg overflow-hidden shadow-inner"></div>
-            </div>
-
-            <!-- Game Info / Status -->
-            <div class="w-full mt-3 bg-gray-900 p-3 rounded-xl border border-gray-800 flex justify-between items-center text-xs text-gray-300 shadow">
-                <div id="player-color-info" class="font-medium">Renginiz: <span id="my-color-text" class="text-white font-bold"></span></div>
-                <div id="ai-status" class="italic text-gray-400">Yapay zeka düşünüyor...</div>
-            </div>
-        </div>
-
+<body>
+<header class="ust">
+  <div class="ic">
+    <div>
+      <h1>Satranç</h1>
+      <p class="soz">Yapay zekaya karşı oyna ya da arkadaşını maça davet et. Ücretsiz.</p>
+      <div class="indir">
+        <a class="dugme" id="btn-android" href="Satranc.apk" download>Android için indir <small id="bilgi-android">Android 5+</small></a>
+        <a class="dugme" id="btn-windows" href="#kurulum" aria-disabled="true">Windows için indir <small id="bilgi-windows">Windows 10/11</small></a>
+      </div>
+      <p class="web" id="web"><a href="oyna/">İndirmeden tarayıcıda oyna</a></p>
     </div>
-
-    <!-- PROMOTION MODAL (Piyon Terfi Seçim Kutusu) -->
-    <div id="promotion-modal" class="fixed inset-0 bg-black bg-opacity-80 z-50 flex items-center justify-center hidden animate-fade-in p-4">
-        <div class="bg-emerald-800 border-2 border-emerald-500 rounded-2xl p-6 max-w-xs w-full shadow-2xl text-center text-white">
-            <h3 class="text-xl font-bold mb-2 text-emerald-200">Piyon Terfisi</h3>
-            <p class="text-xs text-emerald-100 mb-6">Dönüştürmek istediğiniz taşı seçin:</p>
-            
-            <div class="grid grid-cols-2 gap-3">
-                <button onclick="selectPromotionPiece('q')" class="flex flex-col items-center justify-center p-3 bg-emerald-900 hover:bg-emerald-700 border border-emerald-500 rounded-xl transition transform active:scale-95 shadow">
-                    <span class="text-4xl mb-1">♛</span>
-                    <span class="text-xs font-bold">Vezir</span>
-                </button>
-                <button onclick="selectPromotionPiece('r')" class="flex flex-col items-center justify-center p-3 bg-emerald-900 hover:bg-emerald-700 border border-emerald-500 rounded-xl transition transform active:scale-95 shadow">
-                    <span class="text-4xl mb-1">♜</span>
-                    <span class="text-xs font-bold">Kale</span>
-                </button>
-                <button onclick="selectPromotionPiece('b')" class="flex flex-col items-center justify-center p-3 bg-emerald-900 hover:bg-emerald-700 border border-emerald-500 rounded-xl transition transform active:scale-95 shadow">
-                    <span class="text-4xl mb-1">♝</span>
-                    <span class="text-xs font-bold">Fil</span>
-                </button>
-                <button onclick="selectPromotionPiece('n')" class="flex flex-col items-center justify-center p-3 bg-emerald-900 hover:bg-emerald-700 border border-emerald-500 rounded-xl transition transform active:scale-95 shadow">
-                    <span class="text-4xl mb-1">♞</span>
-                    <span class="text-xs font-bold">At</span>
-                </button>
-            </div>
-        </div>
+    <div class="bulmaca">
+      <p id="durum" aria-live="polite">Sıra sende: beyazla tek hamlede mat et.</p>
+      <div class="tahta" id="tahta" role="group" aria-label="Satranç bulmacası"></div>
     </div>
+  </div>
+</header>
 
-    <!-- GAME OVER RESULT MODAL -->
-    <div id="game-over-modal" class="fixed inset-0 bg-black bg-opacity-80 z-50 flex items-center justify-center hidden animate-fade-in p-4">
-        <div class="bg-emerald-800 border-2 border-emerald-500 rounded-2xl p-6 max-w-xs w-full shadow-2xl text-center text-white">
-            <div id="game-over-icon" class="text-6xl mb-3">🏆</div>
-            <h3 id="game-over-title" class="text-2xl font-extrabold mb-2 text-white">Kazandın</h3>
-            <p id="game-over-desc" class="text-xs text-emerald-100 mb-6">Tebrikler, harika bir galibiyet!</p>
-            
-            <div class="space-y-3">
-                <button onclick="closeGameOverModal(); startChessGame();" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow transition transform active:scale-95 border border-emerald-400 text-sm">
-                    Yeniden Oyna
-                </button>
-                <button onclick="closeGameOverModal(); showScreen('screen-main-menu');" class="w-full py-2.5 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition transform active:scale-95 border border-gray-700 text-xs">
-                    Ana Menü
-                </button>
-            </div>
-        </div>
+<main>
+  <section class="ozellik">
+    <div class="ic">
+      <h2>Tek başına da, arkadaşınla da oynanır</h2>
+      <ul>
+        <li><img src="img/oyun.jpg" width="780" height="1440" loading="lazy" alt="Oyundan bir maç ekranı"><h3>Yapay zekaya karşı</h3><p>Üç zorluk seviyesi var. Kazandıkça ELO puanın yükselir. Taşları istediğin gibi dizip özel maç da kurabilirsin.</p></li>
+        <li><img src="img/sohbet.jpg" width="780" height="1440" loading="lazy" alt="İki arkadaşın oyun içi sohbeti"><h3>Arkadaşınla, uzaktan</h3><p>Arkadaşını hesap adıyla ekle, sohbet et, maça davet et. Herkes kendi cihazından oynar. Bunun için hesap açmak gerekir.</p></li>
+        <li><img src="img/ogretici.jpg" width="780" height="1440" loading="lazy" alt="Taşların nasıl oynandığını anlatan öğretici"><h3>Sıfırdan öğren</h3><p>Hiç bilmiyorsan öğretici taşların nasıl oynandığını adım adım gösterir. Her gün oynadıkça günlük serin büyür.</p></li>
+      </ul>
     </div>
+  </section>
 
-    <!-- CUSTOM MODAL BOX ("Yakında eklenecek") with 'X' in top right -->
-    <div id="custom-modal" class="fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center hidden animate-fade-in p-4">
-        <div class="bg-emerald-800 border-2 border-emerald-500 rounded-2xl p-6 w-80 relative shadow-2xl text-center text-white">
-            <button onclick="closeModal()" class="absolute top-3 right-3 text-white hover:text-red-300 font-bold text-xl px-2.5 py-0.5 rounded-full bg-emerald-900 hover:bg-emerald-950 transition">✕</button>
-            <div id="modal-message" class="text-lg font-semibold mt-6 mb-2">Yakında eklenecek</div>
+  <section class="kur" id="kurulum">
+    <div class="ic">
+      <h2>Kurulum</h2>
+      <div class="iki">
+        <div>
+          <h3>Android</h3>
+          <ol>
+            <li><b>Satranc.apk</b> dosyasını indir ve dokunup aç.</li>
+            <li>Telefon izin isterse tarayıcın için “Bu kaynaktan yüklemeye izin ver” seçeneğini aç, sonra geri dön.</li>
+            <li><b>Yükle</b>’ye bas.</li>
+          </ol>
         </div>
+        <div>
+          <h3>Windows</h3>
+          <ol>
+            <li><b>Satranc-Kurulum.exe</b> dosyasını indir ve aç.</li>
+            <li>“Windows bilgisayarınızı korudu” yazarsa <b>Ek bilgi</b>’ye, sonra <b>Yine de çalıştır</b>’a bas.</li>
+            <li><b>Yükle</b>’ye bas. Masaüstüne Satranç kısayolu gelir.</li>
+          </ol>
+        </div>
+      </div>
+      <p class="not">Oyun henüz mağazalarda olmadığı için Android ve Windows kurulumda uyarı gösterebilir. Dosyayı yalnızca bu sayfadan indir.</p>
+      <p class="not"><b>iPhone:</b> <a href="oyna/">Oyunu Safari’de aç</a>, Paylaş düğmesine bas ve “Ana Ekrana Ekle”yi seç.</p>
     </div>
+  </section>
+</main>
+<footer><div class="ic"><span>Mob.TR</span><span id="surum"></span></div></footer>
 
-    <script>
-        // Screen Navigation Manager
-        function showScreen(screenId) {
-            const screens = ['screen-splash', 'screen-main-menu', 'screen-play-menu', 'screen-difficulty-menu', 'screen-single-menu', 'screen-game'];
-            screens.forEach(id => {
-                document.getElementById(id).classList.add('hidden');
-            });
-            document.getElementById(screenId).classList.remove('hidden');
-        }
+<script src="oyna/chess.js"></script>
+<script src="taslar.js"></script>
+<script>
+const SURUM = '1.9.0';                       // yeni sürümde burayı da değiştir
+const KURULUM = 'Satranc-Kurulum.exe';       // GitHub Release'teki dosya adı
+const $ = id => document.getElementById(id);
+$('surum').textContent = 'Sürüm ' + SURUM;
 
-        let selectedDifficulty = 'medium'; // default
+// --- Cihaza uygun düğmeyi öne çıkar ---
+{
+  const ua = navigator.userAgent;
+  if (/android/i.test(ua)) $('btn-android').classList.add('benim');
+  else if (/windows/i.test(ua)) $('btn-windows').classList.add('benim');
+}
 
-        function selectDifficultyAndGoNext(diff) {
-            selectedDifficulty = diff;
-            const diffNames = { easy: '🌱 Kolay', medium: '⚔️ Normal', hard: '🏆 Zor' };
-            document.getElementById('selected-diff-badge').innerText = 'Zorluk: ' + diffNames[diff];
-            showScreen('screen-single-menu');
-        }
+// --- Windows dosyası büyük olduğu için GitHub Release'ten gelir ---
+{
+  const btn = $('btn-windows'), bilgi = $('bilgi-windows');
+  const ac = url => { btn.href = url; btn.removeAttribute('aria-disabled'); };
+  const m = location.hostname.match(/^([\w-]+)\.github\.io$/i);
+  const parca = location.pathname.split('/')[1];
+  const depo = m ? m[1] + '/' + (parca && !/\.html?$/.test(parca) ? parca : location.hostname) : '';
+  if (!depo) bilgi.textContent = 'Site yayınlanınca açılır';
+  else {
+    fetch('https://api.github.com/repos/' + depo + '/releases/latest').then(async r => {
+      if (r.status === 404) { bilgi.textContent = 'Yakında'; return; }
+      if (!r.ok) throw 0;
+      const d = ((await r.json()).assets || []).find(a => a.name === KURULUM);
+      if (!d) { bilgi.textContent = 'Yakında'; return; }
+      bilgi.textContent = 'Windows 10/11, ' + Math.round(d.size / 1048576) + ' MB';
+      ac('https://github.com/' + depo + '/releases/latest/download/' + KURULUM);
+    }).catch(() => ac('https://github.com/' + depo + '/releases/latest/download/' + KURULUM));
+  }
+}
 
-        // Modal Handler with 'X' Close button
-        function openModal(message) {
-            document.getElementById('modal-message').innerText = message;
-            document.getElementById('custom-modal').classList.remove('hidden');
-        }
-        function closeModal() {
-            document.getElementById('custom-modal').classList.add('hidden');
-        }
-
-        function showGameOverModal(title, desc, icon) {
-            document.getElementById('game-over-title').innerText = title;
-            document.getElementById('game-over-desc').innerText = desc;
-            document.getElementById('game-over-icon').innerText = icon;
-            document.getElementById('game-over-modal').classList.remove('hidden');
-        }
-
-        function closeGameOverModal() {
-            document.getElementById('game-over-modal').classList.add('hidden');
-        }
-
-        // Generate Background Chessboard
-        function generateBgBoard() {
-            const bg = document.getElementById('bg-board');
-            bg.innerHTML = '';
-            for (let r = 0; r < 8; r++) {
-                for (let c = 0; c < 8; c++) {
-                    const tile = document.createElement('div');
-                    tile.className = ((r + c) % 2 === 1) ? 'bg-emerald-900' : 'bg-emerald-950';
-                    bg.appendChild(tile);
-                }
-            }
-        }
-        generateBgBoard();
-
-        // Intro sequence: Pawn splash screen shown on load, then auto switches to main menu
-        window.addEventListener('load', () => {
-            setTimeout(() => {
-                showScreen('screen-main-menu');
-            }, 1800);
-        });
-
-        // ----------------- CHESS GAME & AI ENGINE -----------------
-        let chessGame = null;
-        let playerColor = 'w'; // 'w' or 'b'
-        let selectedSquare = null;
-        let possibleMoves = [];
-        let pendingPromotionMove = null;
-
-        const pieceSymbols = {
-            'p': '♟', 'r': '♜', 'n': '♞', 'b': '♝', 'q': '♛', 'k': '♚',
-            'P': '♙', 'R': '♖', 'N': '♘', 'B': '♗', 'Q': '♕', 'K': '♔'
-        };
-
-        function startChessGame() {
-            chessGame = new Chess();
-            // Random color selection as requested: 50% white, 50% black
-            playerColor = Math.random() < 0.5 ? 'w' : 'b';
-            
-            document.getElementById('my-color-text').innerText = (playerColor === 'w') ? 'Beyaz' : 'Siyah';
-            showScreen('screen-game');
-            renderBoard();
-
-            // If player got black, AI (white) makes the opening move automatically
-            if (playerColor === 'b') {
-                document.getElementById('ai-status').innerText = 'Yapay zeka hamle yapıyor...';
-                setTimeout(aiMove, 500);
-            } else {
-                document.getElementById('ai-status').innerText = 'Sıra sizde';
-            }
-        }
-
-        function renderBoard() {
-            const grid = document.getElementById('chessboard-grid');
-            grid.innerHTML = '';
-
-            const board = chessGame.board();
-            const isWhiteBottom = (playerColor === 'w');
-
-            for (let r = 0; r < 8; r++) {
-                for (let c = 0; c < 8; c++) {
-                    const actualRow = isWhiteBottom ? r : 7 - r;
-                    const actualCol = isWhiteBottom ? c : 7 - c;
-
-                    const squareDiv = document.createElement('div');
-                    const squareName = String.fromCharCode(97 + actualCol) + (8 - actualRow);
-                    
-                    const isDark = (actualRow + actualCol) % 2 === 1;
-                    let bgColor = isDark ? 'bg-emerald-700' : 'bg-emerald-200 text-emerald-900';
-
-                    if (selectedSquare === squareName) {
-                        bgColor = 'bg-yellow-500';
-                    }
-
-                    if (possibleMoves.includes(squareName)) {
-                        bgColor = isDark ? 'bg-emerald-500 ring-2 ring-yellow-400' : 'bg-emerald-300 ring-2 ring-yellow-500';
-                    }
-
-                    squareDiv.className = `w-full h-full flex items-center justify-center text-3xl sm:text-4xl cursor-pointer transition-colors ${bgColor}`;
-                    
-                    const piece = board[actualRow][actualCol];
-                    if (piece) {
-                        const isPieceWhite = (piece.color === 'w');
-                        const pieceColorClass = isPieceWhite ? 'text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]' : 'text-black drop-shadow-[0_1px_1px_rgba(255,255,255,0.4)]';
-                        squareDiv.innerHTML = `<span class="${pieceColorClass}">${pieceSymbols[isPieceWhite ? piece.type.toUpperCase() : piece.type.toLowerCase()]}</span>`;
-                    }
-
-                    squareDiv.dataset.square = squareName;
-                    squareDiv.addEventListener('click', () => handleSquareClick(squareName));
-
-                    grid.appendChild(squareDiv);
-                }
-            }
-            updateGameStatusText();
-        }
-
-        function handleSquareClick(square) {
-            if (chessGame.game_over()) return;
-            if (chessGame.turn() !== playerColor) return;
-
-            const piece = chessGame.get(square);
-
-            if (selectedSquare === null) {
-                if (piece && piece.color === playerColor) {
-                    selectedSquare = square;
-                    const moves = chessGame.moves({ square: square, verbose: true });
-                    possibleMoves = moves.map(m => m.to);
-                    renderBoard();
-                }
-            } else {
-                if (selectedSquare === square) {
-                    selectedSquare = null;
-                    possibleMoves = [];
-                    renderBoard();
-                    return;
-                }
-
-                // Check for pawn promotion move
-                const movingPiece = chessGame.get(selectedSquare);
-                const isPromotionMove = movingPiece && movingPiece.type === 'p' && 
-                    ((playerColor === 'w' && square[1] === '8') || (playerColor === 'b' && square[1] === '1'));
-
-                if (isPromotionMove) {
-                    // Check if move is legal
-                    const legalMoves = chessGame.moves({ square: selectedSquare, verbose: true });
-                    const isLegal = legalMoves.some(m => m.to === square);
-
-                    if (isLegal) {
-                        pendingPromotionMove = { from: selectedSquare, to: square };
-                        document.getElementById('promotion-modal').classList.remove('hidden');
-                        return;
-                    }
-                }
-
-                const moveResult = chessGame.move({
-                    from: selectedSquare,
-                    to: square,
-                    promotion: 'q'
-                });
-
-                if (moveResult) {
-                    selectedSquare = null;
-                    possibleMoves = [];
-                    renderBoard();
-
-                    if (!chessGame.game_over()) {
-                        document.getElementById('ai-status').innerText = 'Yapay zeka düşünüyor...';
-                        setTimeout(aiMove, 400);
-                    }
-                } else {
-                    if (piece && piece.color === playerColor) {
-                        selectedSquare = square;
-                        const moves = chessGame.moves({ square: square, verbose: true });
-                        possibleMoves = moves.map(m => m.to);
-                        renderBoard();
-                    } else {
-                        selectedSquare = null;
-                        possibleMoves = [];
-                        renderBoard();
-                    }
-                }
-            }
-        }
-
-        function selectPromotionPiece(pieceType) {
-            document.getElementById('promotion-modal').classList.add('hidden');
-            if (!pendingPromotionMove) return;
-
-            const moveResult = chessGame.move({
-                from: pendingPromotionMove.from,
-                to: pendingPromotionMove.to,
-                promotion: pieceType
-            });
-
-            pendingPromotionMove = null;
-            selectedSquare = null;
-            possibleMoves = [];
-            renderBoard();
-
-            if (moveResult && !chessGame.game_over()) {
-                document.getElementById('ai-status').innerText = 'Yapay zeka düşünüyor...';
-                setTimeout(aiMove, 400);
-            }
-        }
-
-        function aiMove() {
-            if (chessGame.game_over()) return;
-
-            const aiColor = (playerColor === 'w') ? 'b' : 'w';
-            if (chessGame.turn() !== aiColor) return;
-
-            const moves = chessGame.moves({ verbose: true });
-            if (moves.length === 0) return;
-
-            let chosenMove = null;
-
-            if (selectedDifficulty === 'easy') {
-                // Kolay Mod (Acemi Seviye): 
-                // %75 ihtimalle tamamen rastgele hamle yapar (taş kaptırabilir, boş hamle yapabilir)
-                if (Math.random() < 0.75) {
-                    chosenMove = moves[Math.floor(Math.random() * moves.length)];
-                } else {
-                    // %25 ihtimalle sadece 1 hamlelik basit kontrol yapar
-                    chosenMove = minimaxRoot(1, chessGame, aiColor === 'w');
-                }
-            } else if (selectedDifficulty === 'medium') {
-                // Normal: Orta seviye insan mantığı (Depth 2 Minimax)
-                chosenMove = minimaxRoot(2, chessGame, aiColor === 'w');
-            } else if (selectedDifficulty === 'hard') {
-                // Zor: Usta seviye mantık (Depth 3 Alpha-Beta + Positional evaluation)
-                chosenMove = minimaxRoot(3, chessGame, aiColor === 'w');
-            }
-
-            if (chosenMove) {
-                chessGame.move(chosenMove);
-            } else {
-                const randomMove = moves[Math.floor(Math.random() * moves.length)];
-                chessGame.move(randomMove);
-            }
-
-            renderBoard();
-            if (!chessGame.game_over()) {
-                document.getElementById('ai-status').innerText = 'Sıra sizde';
-            }
-        }
-
-        function minimaxRoot(depth, game, isMaximizing) {
-            const newGameMoves = game.moves({ verbose: true });
-            let bestVal = isMaximizing ? -99999 : 99999;
-            let bestMove = null;
-
-            newGameMoves.sort(() => Math.random() - 0.5);
-
-            for (let i = 0; i < newGameMoves.length; i++) {
-                const move = newGameMoves[i];
-                game.move(move);
-                const value = minimax(depth - 1, game, -100000, 100000, !isMaximizing);
-                game.undo();
-                
-                if (isMaximizing) {
-                    if (value > bestVal) {
-                        bestVal = value;
-                        bestMove = move;
-                    }
-                } else {
-                    if (value < bestVal) {
-                        bestVal = value;
-                        bestMove = move;
-                    }
-                }
-            }
-            return bestMove;
-        }
-
-        function minimax(depth, game, alpha, beta, isMaximizing) {
-            if (depth === 0) {
-                return evaluateBoard(game.board());
-            }
-
-            const newGameMoves = game.moves({ verbose: true });
-
-            if (isMaximizing) {
-                let maxEval = -99999;
-                for (let i = 0; i < newGameMoves.length; i++) {
-                    game.move(newGameMoves[i]);
-                    const evaluation = minimax(depth - 1, game, alpha, beta, false);
-                    game.undo();
-                    maxEval = Math.max(maxEval, evaluation);
-                    alpha = Math.max(alpha, evaluation);
-                    if (beta <= alpha) break;
-                }
-                return maxEval;
-            } else {
-                let minEval = 99999;
-                for (let i = 0; i < newGameMoves.length; i++) {
-                    game.move(newGameMoves[i]);
-                    const evaluation = minimax(depth - 1, game, alpha, beta, true);
-                    game.undo();
-                    minEval = Math.min(minEval, evaluation);
-                    beta = Math.min(beta, evaluation);
-                    if (beta <= alpha) break;
-                }
-                return minEval;
-            }
-        }
-
-        function evaluateBoard(board) {
-            let totalEvaluation = 0;
-            for (let r = 0; r < 8; r++) {
-                for (let c = 0; c < 8; c++) {
-                    const piece = board[r][c];
-                    if (piece) {
-                        totalEvaluation += getPieceValue(piece, r, c);
-                    }
-                }
-            }
-            return totalEvaluation;
-        }
-
-        // Positional Bonus tables for Hard AI
-        const pawnEvalWhite = [
-            [0,  0,  0,  0,  0,  0,  0,  0],
-            [50, 50, 50, 50, 50, 50, 50, 50],
-            [10, 10, 20, 30, 30, 20, 10, 10],
-            [ 5,  5, 10, 25, 25, 10,  5,  5],
-            [ 0,  0,  0, 20, 20,  0,  0,  0],
-            [ 5, -5,-10,  0,  0,-10, -5,  5],
-            [ 5, 10, 10,-20,-20, 10, 10,  5],
-            [ 0,  0,  0,  0,  0,  0,  0,  0]
-        ];
-
-        function getPieceValue(piece, r, c) {
-            const values = { p: 10, n: 30, b: 30, r: 50, q: 90, k: 900 };
-            let val = values[piece.type];
-
-            // Add slight positional advantage for hard mode
-            if (selectedDifficulty === 'hard' && piece.type === 'p') {
-                val += (piece.color === 'w') ? pawnEvalWhite[r][c] : pawnEvalWhite[7 - r][c];
-            }
-
-            return piece.color === 'w' ? val : -val;
-        }
-
-        function updateGameStatusText() {
-            const statusEl = document.getElementById('game-status');
-            const aiStatusEl = document.getElementById('ai-status');
-
-            if (chessGame.in_checkmate()) {
-                const isWinner = chessGame.turn() !== playerColor;
-                if (isWinner) {
-                    statusEl.innerText = 'Şah Mat! Kazandınız!';
-                    aiStatusEl.innerText = 'Oyun Bitti';
-                    setTimeout(() => showGameOverModal('Kazandın', 'Tebrikler, harika bir galibiyet!', '🎉'), 600);
-                } else {
-                    statusEl.innerText = 'Şah Mat! Kaybettiniz!';
-                    aiStatusEl.innerText = 'Oyun Bitti';
-                    setTimeout(() => showGameOverModal('Kaybettin', 'Yapay zeka bu maçı kazandı.', '💔'), 600);
-                }
-            } else if (chessGame.in_draw()) {
-                statusEl.innerText = 'Oyun Berabere!';
-                aiStatusEl.innerText = 'Oyun Bitti';
-                setTimeout(() => showGameOverModal('Berabere kaldı', 'Oyun beraberlik veya pat ile sonuçlandı.', '🤝'), 600);
-            } else if (chessGame.in_check()) {
-                statusEl.innerText = 'Dikkat: Şah!';
-            } else {
-                if (chessGame.turn() === playerColor) {
-                    statusEl.innerText = 'Sıra sizde - Hamle yapın';
-                } else {
-                    statusEl.innerText = 'Yapay zeka düşünüyor...';
-                }
-            }
-        }
-    </script>
+// --- Açılıştaki bulmaca: gerçek kurallarla tek hamlede mat ---
+if (typeof Chess !== 'undefined' && typeof TASLAR !== 'undefined') {
+  const FEN = 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4';
+  const AD = { p: 'piyon', n: 'at', b: 'fil', r: 'kale', q: 'vezir', k: 'şah' };
+  const oyun = new Chess(FEN), tahta = $('tahta'), kare = {};
+  let secili = null, kilit = false;
+  for (let r = 8; r >= 1; r--) for (let f = 0; f < 8; f++) {
+    const ad = 'abcdefgh'[f] + r, b = document.createElement('button');
+    b.type = 'button';
+    b.onclick = () => dokun(ad);
+    kare[ad] = b;
+    tahta.appendChild(b);
+  }
+  const ciz = () => {
+    const git = secili ? oyun.moves({ square: secili, verbose: true }).map(h => h.to) : [];
+    const mat = oyun.in_checkmate();
+    for (const ad in kare) {
+      const t = oyun.get(ad), b = kare[ad];
+      b.innerHTML = t ? TASLAR[t.color === 'w' ? t.type.toUpperCase() : t.type] : '';
+      b.className = ((ad.charCodeAt(0) + +ad[1]) % 2 ? '' : 'k') + (ad === secili ? ' sec' : '') + (git.includes(ad) ? ' git' : '') + (mat && t && t.type === 'k' && t.color === 'b' ? ' mat' : '');
+      b.setAttribute('aria-label', ad + (t ? ' ' + (t.color === 'w' ? 'beyaz ' : 'siyah ') + AD[t.type] : ''));
+    }
+  };
+  const dokun = ad => {
+    if (kilit) return;
+    const t = oyun.get(ad);
+    if (t && t.color === 'w') { secili = secili === ad ? null : ad; ciz(); return; }
+    if (!secili) return;
+    const h = oyun.move({ from: secili, to: ad, promotion: 'q' });
+    if (!h) { secili = null; ciz(); return; }
+    secili = null; kilit = true; ciz();
+    if (oyun.in_checkmate()) { $('durum').textContent = 'Şah mat! Bunun adı Çoban Matı. Devamı oyunda.'; return; }
+    $('durum').textContent = 'Bu hamle mat etmiyor. Siyah şahın yanına bak.';
+    setTimeout(() => { oyun.undo(); kilit = false; ciz(); }, 1100);
+  };
+  ciz();
+} else document.querySelector('.bulmaca').hidden = true;
+</script>
 </body>
 </html>

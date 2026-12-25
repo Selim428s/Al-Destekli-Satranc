@@ -1,0 +1,3238 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="Yapay zekaya karşı veya farklı cihazlardaki bir arkadaşınla çevrimiçi oynayabileceğin satranç oyunu.">
+    <title>Satranç</title>
+    <!-- Tailwind CSS -->
+    <link rel="stylesheet" href="tailwind.css">
+    <!-- Chess.js -->
+    <script src="chess.js"></script>
+    <script src="peerjs.min.js"></script>
+    <!-- Google Fonts -->
+    
+    <!-- Favicon -->
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#030712">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Satranç">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+
+    <style>
+        :root { color-scheme: dark; box-sizing: border-box; background: #030712; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+        html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+        body {
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            -webkit-user-select: none; user-select: none;
+            overflow-x: hidden;
+            touch-action: manipulation;
+            background-color: #030712;
+        }
+        input { -webkit-user-select: text; user-select: text; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+        @keyframes pulsePawn {
+            0% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.15); opacity: 1; text-shadow: 0 0 25px rgba(16, 185, 129, 0.9); }
+            100% { transform: scale(1); opacity: 0.8; }
+        }
+        .pawn-splash {
+            animation: pulsePawn 1.5s infinite ease-in-out;
+        }
+        :root { --h: 160; --s: 80%; --sq-light: #ebecd0; --sq-dark: #739552; --frame-bg: #064e3b; --frame-border: #047857; --hl-dark: #10b981; --hl-light: #6ee7b7; }
+        .board-square-dark { background-color: var(--sq-dark); }
+        @keyframes splashBar { from { width: 0; } to { width: 100%; } }
+        .splash-bar-fill { width: 0; animation: splashBar 1.4s ease-out forwards; }
+        .board-square-light { background-color: var(--sq-light); }
+        .sq-hl-dark { background-color: var(--hl-dark); }
+        .sq-hl-light { background-color: var(--hl-light); }
+        .board-frame { background-color: var(--frame-bg) !important; border-color: var(--frame-border) !important; }
+        #chessboard-grid { touch-action: none; }
+        #custom-grid, [data-pal] { touch-action: none; }
+        #chessboard-grid, #custom-grid, [data-pal] { -webkit-touch-callout: none; }
+        
+        
+        .chess-piece-svg {
+            width: 82%;
+            height: 82%;
+            max-width: 44px;
+            max-height: 44px;
+            pointer-events: none;
+            transition: transform 0.15s ease;
+        }
+        .gold-shimmer-text {
+            background: linear-gradient(135deg, #fde047 0%, #eab308 45%, #fef08a 70%, #ca8a04 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 6px rgba(234, 179, 8, 0.45));
+        }
+    </style>
+</head>
+<body class="bg-gray-950 text-white min-h-screen flex flex-col items-center justify-center relative">
+
+    <!-- Arka Plan Satranç Tahtası Deseni -->
+    <div id="bg-board" class="absolute inset-0 opacity-15 pointer-events-none grid grid-cols-8 grid-rows-8 z-0"></div>
+
+    <!-- Ana Kapsayıcı -->
+    <div id="app-container" class="relative z-10 w-full max-w-md mx-auto p-4 flex flex-col items-center justify-center min-h-screen">
+        
+        <!-- 1. SPLASH SCREEN -->
+        <div id="screen-splash" class="flex flex-col items-center justify-center space-y-6 transition-opacity duration-700">
+            <div class="text-8xl md:text-9xl pawn-splash filter drop-shadow-2xl">♟️</div>
+            <h1 class="text-3xl font-extrabold tracking-wider text-emerald-400">Satranç</h1>
+            <p class="text-sm text-gray-400 animate-pulse">Yükleniyor...</p>
+            <div class="w-56 h-3 bg-gray-700 rounded-full overflow-hidden border border-gray-600"><div class="splash-bar-fill h-full bg-emerald-300 rounded-full"></div></div>
+        </div>
+
+        <!-- 2. MAIN MENU SCREEN -->
+        <div id="screen-main-menu" class="hidden w-full flex flex-col items-center animate-fade-in">
+            <div class="bg-emerald-700 bg-opacity-95 backdrop-blur-md p-8 rounded-2xl shadow-2xl w-full text-center border-2 border-emerald-500 space-y-5">
+                <h1 class="text-3xl font-extrabold tracking-tight text-white mb-2 drop-shadow">Satranç</h1>
+                <div id="main-user-badge" class="text-xs text-emerald-200 font-semibold mb-4">Giriş yapılmadı</div>
+                <div id="streak-card" class="flex items-center justify-center gap-3">
+                    <svg id="streak-flame" viewBox="0 0 40 42" aria-hidden="true" style="width:44px;height:46px"><path d="M20 2c2 7 13 12 13 25a13 13 0 0 1-26 0c0-6 3-9 5-13 1 3 3 4 4 4 2-5 1-10 4-16z" fill="#fb923c"/><path d="M20 20c1 4 7 6 7 12a7 7 0 0 1-14 0c0-5 5-7 7-12z" fill="#fef3c7"/></svg>
+                    <span id="streak-count" class="text-4xl font-extrabold" style="color:#fb923c">0 gün</span>
+                </div>
+                <button id="btn-pin-widget" onclick="pinStreakWidget()" class="hidden w-full py-2 text-xs font-semibold text-emerald-100 bg-emerald-800 hover:bg-emerald-900 border border-emerald-600 rounded-xl">Seriyi telefonun ana ekranına ekle</button>
+                
+                <div class="space-y-4 w-full">
+                    <button onclick="showScreen('screen-play-menu')" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-lg">
+                        Oyna
+                    </button>
+                    <button onclick="showScreen('screen-settings-menu')" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-lg">
+                        Ayarlar
+                    </button>
+                    <button id="btn-friends" onclick="openFriends()" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-lg">
+                        Arkadaşlar <span id="friends-badge" class="hidden inline-block align-middle bg-red-600 text-white text-xs font-bold rounded-full px-2 py-0.5">0</span>
+                    </button>
+                    <button onclick="handleHistoryClick()" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-lg">
+                        Geçmiş Maçlar
+                    </button>
+                <button id="btn-install" class="hidden w-full py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-amber-400 text-md">📲 Uygulamayı yükle</button>
+                    <button onclick="exitApplication()" class="w-full py-4 bg-red-800 hover:bg-red-900 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-red-600 text-lg">
+                        Oyundan çık
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. PLAY MENU SCREEN -->
+        <div id="screen-play-menu" class="hidden w-full flex flex-col items-center animate-fade-in">
+            <div class="bg-emerald-700 bg-opacity-95 backdrop-blur-md p-8 rounded-2xl shadow-2xl w-full text-center border-2 border-emerald-500 space-y-6">
+                <h2 class="text-2xl font-extrabold text-white mb-6">Oyun Modu</h2>
+                
+                <div class="space-y-4 w-full">
+                    <button onclick="showScreen('screen-single-menu')" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-semibold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-md px-2 flex items-center justify-center space-x-2">
+                        <span>Tek kişi ile oyna (AI ile)</span>
+                    </button>
+                    <button onclick="openCustomSetup()" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-semibold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-md px-2 flex items-center justify-center space-x-2">
+                        <span>Özel maç oluştur</span>
+                    </button>
+                    <button onclick="openOnlineLobby()" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-semibold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-md">
+                        İki kişi ile oyna
+                    </button>
+                    <button onclick="openTutorial()" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-semibold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-md flex items-center justify-center space-x-2">
+                        <span>Öğretici</span>
+                    </button>
+                    <button onclick="showScreen('screen-main-menu')" class="w-full py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition transform active:scale-95 border border-gray-700 text-sm mt-4">
+                        Geri
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. SETTINGS MENU -->
+        <div id="screen-settings-menu" class="hidden w-full flex flex-col items-center animate-fade-in">
+            <div class="bg-emerald-700 bg-opacity-95 backdrop-blur-md p-8 rounded-2xl shadow-2xl w-full text-center border-2 border-emerald-500 space-y-6">
+                <h2 class="text-2xl font-extrabold text-white mb-6">Ayarlar</h2>
+                
+                <div class="space-y-3.5 w-full">
+                    <button onclick="openUsernameSettingsModal()" class="w-full py-3.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition border border-emerald-600 text-md">
+                        Kullanıcı ismi ayarla
+                    </button>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="openAccountCreationModal()" class="py-3.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition border border-emerald-600 text-md">Hesap oluştur</button>
+                        <button id="btn-open-login" onclick="openLoginModal()" class="py-3.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition border border-emerald-600 text-md">Giriş yap</button>
+                    </div>
+                    <button onclick="openThemePicker('app')" class="w-full py-3.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition border border-emerald-600 text-md">
+                        Temayı ayarla
+                    </button>
+                    <button onclick="openThemePicker('board')" class="w-full py-3.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition border border-emerald-600 text-md">
+                        Satranç tahtasını ayarla
+                    </button>
+                    <button id="btn-sound" onclick="toggleSound()" class="w-full py-3.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition border border-emerald-600 text-md">
+                        Ses: Açık 🔊
+                    </button>
+                    <button onclick="showScreen('screen-main-menu')" class="w-full py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-sm mt-3">
+                        Geri
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. DIFFICULTY SELECTION MENU -->
+        <div id="screen-difficulty-menu" class="hidden w-full flex flex-col items-center animate-fade-in">
+            <div class="bg-emerald-700 bg-opacity-95 backdrop-blur-md p-8 rounded-2xl shadow-2xl w-full text-center border-2 border-emerald-500 space-y-4">
+                <h2 class="text-2xl font-extrabold text-white mb-2">Yapay Zeka Zorluğu</h2>
+                <p class="text-xs text-emerald-100 mb-4">Bir zorluk seviyesi seçin:</p>
+                
+                <div class="space-y-3 w-full text-left">
+                    <div onclick="selectDifficulty('easy')" class="w-full p-3.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition cursor-pointer border border-emerald-600 flex flex-col">
+                        <span class="text-md">Kolay</span>
+                        <span class="text-[11px] text-emerald-200 font-normal">Hatalar yapar</span>
+                    </div>
+                    <div onclick="selectDifficulty('medium')" class="w-full p-3.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition cursor-pointer border border-emerald-600 flex flex-col">
+                        <span class="text-md">Normal</span>
+                        <span class="text-[11px] text-emerald-200 font-normal">İnsani seviye</span>
+                    </div>
+                    <div onclick="selectDifficulty('hard')" class="w-full p-3.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition cursor-pointer border border-emerald-600 flex flex-col">
+                        <span class="text-md">Zor</span>
+                        <span class="text-[11px] text-emerald-200 font-normal">Usta, profesyonel seviye</span>
+                    </div>
+                </div>
+                <button onclick="showScreen(diffReturnScreen); diffReturnScreen = 'screen-single-menu';" class="w-full py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-sm mt-3">
+                    Geri
+                </button>
+            </div>
+        </div>
+
+        <!-- 6. SINGLE PLAYER MENU -->
+        <div id="screen-single-menu" class="hidden w-full flex flex-col items-center animate-fade-in">
+            <div class="bg-emerald-700 bg-opacity-95 backdrop-blur-md p-8 rounded-2xl shadow-2xl w-full text-center border-2 border-emerald-500 space-y-6">
+                <h2 class="text-2xl font-extrabold text-white mb-1">Tek Kişi ile Oyna (AI ile)</h2>
+                <div id="selected-diff-badge" class="inline-block bg-emerald-900 text-emerald-200 text-xs px-3 py-1 rounded-full border border-emerald-500 mb-2">Zorluk: Normal</div>
+                
+                <div class="space-y-4 w-full">
+                    <button onclick="startChessGame()" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition border border-emerald-600 text-lg">
+                        Başla
+                    </button>
+                    <button onclick="showScreen('screen-difficulty-menu')" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-semibold rounded-xl shadow-lg transition border border-emerald-600 text-md">
+                        Zorluğu ayarla
+                    </button>
+                    <button onclick="showScreen('screen-play-menu')" class="w-full py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-sm mt-4">
+                        Geri
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 7. GAME SCREEN -->
+        <div id="screen-game" class="hidden w-full flex flex-col items-center animate-fade-in max-w-lg">
+            <div class="w-full flex justify-between items-center mb-3 bg-gray-900 p-3 rounded-xl border border-gray-800 shadow text-xs">
+                <div id="game-status" class="font-bold text-emerald-400">Oyun Başladı!</div>
+                <div class="flex items-center gap-2">
+                    <button id="btn-resign" onclick="onlineResign()" class="hidden px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg shadow transition">Teslim Ol</button>
+                    <button id="btn-leave-game" onclick="leaveGameButton()" class="px-3 py-1 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg shadow transition">Menüye Dön</button>
+                </div>
+            </div>
+
+            <div id="chessboard-container" class="board-frame w-full aspect-square bg-emerald-900 p-2 rounded-2xl shadow-2xl border-4 border-emerald-700 relative">
+                <div id="chessboard-grid" class="w-full h-full grid grid-cols-8 grid-rows-8 rounded-lg overflow-hidden shadow-inner"></div>
+            </div>
+
+            <div class="w-full mt-3 bg-gray-900 p-3 rounded-xl border border-gray-800 flex justify-between items-center text-xs text-gray-300 shadow">
+                <div id="player-color-info" class="font-medium">Renginiz: <span id="my-color-text" class="text-white font-bold"></span></div>
+                <div id="ai-status" class="italic text-gray-400">Sıra sizde</div>
+            </div>
+        </div>
+
+        <!-- 7e. ONLINE LOBBY -->
+        <div id="screen-online" class="hidden w-full flex flex-col items-center animate-fade-in">
+            <div class="bg-emerald-700 bg-opacity-95 backdrop-blur-md p-6 rounded-2xl shadow-2xl w-full text-center border-2 border-emerald-500 space-y-4">
+                <h2 class="text-2xl font-extrabold text-white">İki Kişi ile Oyna</h2>
+                <p class="text-xs text-emerald-100">Farklı cihazlardaki iki oyuncu, oda koduyla karşı karşıya gelir.</p>
+
+                <div id="online-need-account" class="hidden space-y-3 bg-emerald-900 border border-emerald-600 rounded-xl p-4">
+                    <p class="text-sm text-white font-semibold">Çevrimiçi oynamak için hesap gerekli.</p>
+                    <p class="text-xs text-emerald-200">Hesap adın rakibine görünür. E-posta veya şifre gerekmez. Hesap oluşturunca oyun yeniden başlar; sonra tekrar bu ekrana gelebilirsin.</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="openAccountCreationModal()" class="py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow-lg transition border border-amber-400 text-sm">Hesap oluştur</button>
+                        <button onclick="openLoginModal()" class="py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow-lg transition border border-emerald-400 text-sm">Giriş yap</button>
+                    </div>
+                </div>
+
+                <div id="online-actions" class="hidden space-y-4 text-left">
+                    <div class="text-center text-xs text-emerald-200">Oyuncu: <span id="online-me-name" class="font-bold text-white"></span></div>
+
+                    <div class="bg-emerald-900 border border-emerald-600 rounded-xl p-3 space-y-3">
+                        <div class="text-sm font-bold text-white">1) Oda aç</div>
+                        <div class="text-[11px] text-emerald-200">Senin rengin:</div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button id="online-col-random" onclick="onlineSetHostColor('random')" class="py-2 rounded-lg text-xs font-bold border transition">Rastgele</button>
+                            <button id="online-col-w" onclick="onlineSetHostColor('w')" class="py-2 rounded-lg text-xs font-bold border transition">Beyaz</button>
+                            <button id="online-col-b" onclick="onlineSetHostColor('b')" class="py-2 rounded-lg text-xs font-bold border transition">Siyah</button>
+                        </div>
+                        <button id="btn-online-create" onclick="onlineCreateRoom()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow transition active:scale-95 border border-emerald-400 text-sm">Oda oluştur</button>
+                        <div id="online-room-box" class="hidden text-center space-y-2">
+                            <div class="text-[11px] text-emerald-200">Oda kodu (rakibine gönder):</div>
+                            <div id="online-room-code" class="text-4xl font-extrabold tracking-[0.3em] text-yellow-300 select-all pl-[0.3em]"></div>
+                            <button onclick="onlineShareCode()" class="w-full py-2 bg-emerald-800 hover:bg-emerald-700 text-white font-semibold rounded-xl border border-emerald-500 text-xs transition active:scale-95">Kodu paylaş / kopyala</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-emerald-900 border border-emerald-600 rounded-xl p-3 space-y-3">
+                        <div class="text-sm font-bold text-white">2) Odaya katıl</div>
+                        <input id="online-code-input" type="text" maxlength="6" placeholder="ABC123" autocomplete="off" autocapitalize="characters" spellcheck="false" oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '')" class="w-full px-3 py-2 bg-emerald-950 border border-emerald-500 rounded-xl text-white text-center text-xl font-bold tracking-[0.3em] uppercase focus:outline-none">
+                        <button id="btn-online-join" onclick="onlineJoinRoom()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow transition active:scale-95 border border-emerald-400 text-sm">Odaya katıl</button>
+                    </div>
+                </div>
+
+                <div id="online-status" class="text-xs min-h-[1.25rem] text-emerald-100"></div>
+                <button onclick="onlineBack()" class="w-full py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-sm">Geri</button>
+            </div>
+        </div>
+
+        <!-- 7f. FRIENDS -->
+        <div id="screen-friends" class="hidden w-full flex flex-col items-center animate-fade-in">
+            <div class="bg-emerald-700 bg-opacity-95 backdrop-blur-md p-6 rounded-2xl shadow-2xl w-full border-2 border-emerald-500 space-y-4">
+                <h2 class="text-2xl font-extrabold text-white text-center">Arkadaşlar</h2>
+                <div id="friend-need" class="hidden space-y-3 bg-emerald-900 border border-emerald-600 rounded-xl p-4 text-center">
+                    <p class="text-sm text-white font-semibold">Arkadaş eklemek için hesap gerekli.</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="openAccountCreationModal()" class="py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl border border-amber-400 text-sm">Hesap oluştur</button>
+                        <button onclick="openLoginModal()" class="py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl border border-emerald-400 text-sm">Giriş yap</button>
+                    </div>
+                </div>
+                <div id="friend-main" class="hidden space-y-4">
+                    <div class="flex gap-2">
+                        <input id="friend-name" type="text" maxlength="20" autocomplete="off" aria-label="Arkadaşının hesap adı" placeholder="Hesap adı" onkeydown="if(event.key==='Enter')addFriend()" class="flex-1 min-w-0 px-3 py-2 bg-emerald-950 border border-emerald-500 rounded-xl text-white text-sm focus:outline-none">
+                        <button id="btn-add-friend" onclick="addFriend()" class="px-3 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl border border-emerald-400 text-sm">Arkadaş ekle</button>
+                    </div>
+                    <div id="friend-status" class="text-xs min-h-[1rem] text-emerald-100"></div>
+                    <div id="friend-net" class="text-xs text-amber-300"></div>
+                    <div class="space-y-4 max-h-80 overflow-y-auto pr-1">
+                        <div class="hidden space-y-2"><div class="text-xs font-bold text-emerald-200">Gelen istekler</div><div id="friend-in" class="space-y-2"></div></div>
+                        <div class="hidden space-y-2"><div class="text-xs font-bold text-emerald-200">Arkadaşların</div><div id="friend-list" class="space-y-2"></div></div>
+                        <div class="hidden space-y-2"><div class="text-xs font-bold text-emerald-200">Gönderdiğin istekler</div><div id="friend-out" class="space-y-2"></div></div>
+                        <p id="friend-empty" class="text-xs text-emerald-200 text-center py-4">Henüz arkadaşın yok. Arkadaşının hesap adını yazıp ekle.</p>
+                    </div>
+                </div>
+                <button onclick="showScreen('screen-main-menu')" class="w-full py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-sm">Geri</button>
+            </div>
+        </div>
+
+        <!-- 7g. CHAT -->
+        <div id="screen-chat" class="hidden w-full flex flex-col items-center animate-fade-in">
+            <div class="bg-emerald-700 bg-opacity-95 backdrop-blur-md p-4 rounded-2xl shadow-2xl w-full border-2 border-emerald-500 space-y-3">
+                <div class="flex items-center gap-2">
+                    <button onclick="openFriends()" class="px-3 py-2 bg-gray-800 text-gray-200 font-semibold rounded-xl border border-gray-700 text-sm">Geri</button>
+                    <div class="flex-1 min-w-0"><div id="chat-name" class="font-bold text-white break-all"></div><div id="chat-state" class="text-xs text-emerald-200"></div></div>
+                </div>
+                <div id="chat-log" class="bg-gray-900 rounded-xl p-3 space-y-2 overflow-y-auto" style="height:min(55vh,420px)"></div>
+                <div class="flex gap-2">
+                    <input id="chat-input" type="text" maxlength="500" autocomplete="off" aria-label="Mesaj" placeholder="Mesaj yaz" onkeydown="if(event.key==='Enter')sendChat()" class="flex-1 min-w-0 px-3 py-2 bg-emerald-950 border border-emerald-500 rounded-xl text-white text-sm focus:outline-none">
+                    <button onclick="sendChat()" class="px-4 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl border border-emerald-400 text-sm">Gönder</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 7d. TUTORIAL MAP SCREEN -->
+        <div id='screen-tutorial-map' class='hidden w-full flex flex-col items-center animate-fade-in max-w-lg'>
+            <div class='w-full flex justify-between items-center gap-2 mb-2 bg-gray-900 p-3 rounded-xl border border-gray-800 shadow text-xs'>
+                <div class='font-bold text-emerald-300 text-sm'>Öğretici Haritası</div>
+                <div id='tut-progress' class='bg-emerald-900 text-emerald-200 px-3 py-1 rounded-full border border-emerald-500'>0 / 8</div>
+            </div>
+            <p id='tut-map-msg' class='text-xs font-semibold min-h-[1rem] mb-2 text-center'></p>
+            <div id='tut-map' class='relative w-full'></div>
+            <p class='text-xs text-gray-500 mt-3'>Yeni bölümler yakında eklenecek.</p>
+            <button onclick='tutorialMapExit()' class='w-full mt-4 py-3 bg-gray-800 hover:bg-gray-700 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-sm'>Ana Menü</button>
+        </div>
+
+        <!-- 7c. TUTORIAL SCREEN -->
+        <div id='screen-tutorial' class='hidden w-full flex flex-col items-center animate-fade-in max-w-lg'>
+            <div class='w-full flex justify-between items-center gap-2 mb-3 bg-gray-900 p-3 rounded-xl border border-gray-800 shadow text-xs'>
+                <div id='tut-head' class='font-bold text-emerald-300 text-sm'>Öğretici</div>
+                <div id='tut-step' class='bg-emerald-900 text-emerald-200 px-3 py-1 rounded-full border border-emerald-500'>1 / 6</div>
+            </div>
+            <div class='board-frame w-full aspect-square bg-emerald-900 p-2 rounded-2xl shadow-2xl border-4 border-emerald-700'>
+                <div id='tut-grid' class='w-full h-full grid grid-cols-8 grid-rows-8 rounded-lg overflow-hidden shadow-inner'></div>
+            </div>
+            <div class='w-full mt-3 bg-gray-900 p-4 rounded-xl border border-gray-800 shadow space-y-2'>
+                <div id='tut-title' class='text-lg font-extrabold text-white'></div>
+                <p id='tut-text' class='text-sm text-gray-300'></p>
+                <p id='tut-feedback' class='text-sm font-semibold min-h-[1.25rem]'></p>
+            </div>
+            <div class='w-full mt-3 flex gap-2'>
+                <button onclick='tutorialExit()' class='flex-1 py-3 bg-gray-800 hover:bg-gray-700 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-sm'>Haritaya dön</button>
+                <button id='tut-next' onclick='tutorialNext()' class='hidden flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-400 text-sm'>Sonraki</button>
+            </div>
+        </div>
+
+        <!-- 7a. THEME SCREEN -->
+        <div id='screen-themes' class='hidden w-full flex flex-col items-center animate-fade-in'>
+            <div class='bg-emerald-700 bg-opacity-95 backdrop-blur-md p-6 rounded-2xl shadow-2xl w-full text-center border-2 border-emerald-500 space-y-4'>
+                <h2 id='theme-title' class='text-2xl font-extrabold text-white'>Tema seç</h2>
+                <div id='theme-list' class='space-y-3 w-full'></div>
+                <button onclick="showScreen('screen-settings-menu')" class='w-full py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-sm'>Geri</button>
+            </div>
+        </div>
+
+        <!-- 7b. CUSTOM MATCH SCREEN -->
+        <div id='screen-custom' class='hidden w-full flex flex-col items-center animate-fade-in max-w-lg'>
+            <div class='w-full flex justify-between items-center gap-2 mb-3 bg-gray-900 p-3 rounded-xl border border-gray-800 shadow text-xs'>
+                <button onclick='customDifficulty()' class='px-3 py-2 bg-emerald-700 hover:bg-emerald-600 text-white font-bold rounded-lg shadow transition'>Zorluğu ayarla</button>
+                <div id='custom-diff-badge' class='bg-emerald-900 text-emerald-200 px-3 py-1 rounded-full border border-emerald-500'>Zorluk: ⚔️ Normal</div>
+                <button onclick='customBack()' class='px-3 py-2 bg-gray-700 hover:bg-gray-600 text-white font-bold rounded-lg shadow transition'>Geri</button>
+            </div>
+            <div class='board-frame w-full aspect-square bg-emerald-900 p-2 rounded-2xl shadow-2xl border-4 border-emerald-700'>
+                <div id='custom-grid' class='w-full h-full grid grid-cols-8 grid-rows-8 rounded-lg overflow-hidden shadow-inner'></div>
+            </div>
+            <div class='w-full mt-3 bg-gray-900 p-3 rounded-xl border border-gray-800 shadow space-y-2'>
+                <div id='custom-pal-w' class='flex items-center justify-between'></div>
+                <div id='custom-pal-b' class='flex items-center justify-between'></div>
+                <div class='flex gap-2 text-[11px]'>
+                    <button onclick='customStandard()' class='flex-1 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 font-semibold rounded-lg border border-gray-700 transition'>Standart dizilim</button>
+                    <button onclick='customClear()' class='flex-1 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 font-semibold rounded-lg border border-gray-700 transition'>Tahtayı temizle</button>
+                </div>
+                <p id='custom-hint' class='text-[10px] text-gray-400'></p>
+            </div>
+            <button onclick='startCustomGame()' class='w-full mt-3 py-4 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-500 text-lg'>Maçı başlat</button>
+        </div>
+
+        <!-- 8. MATCH HISTORY LIST SCREEN -->
+        <div id="screen-history" class="hidden w-full flex flex-col items-center animate-fade-in max-w-lg">
+            <div class="bg-emerald-700 bg-opacity-95 backdrop-blur-md p-6 rounded-2xl shadow-2xl w-full text-center border-2 border-emerald-500 space-y-4">
+                <h2 class="text-2xl font-extrabold text-white mb-1">Geçmiş Maçlar</h2>
+                <div id="history-user-info" class="text-xs text-emerald-200 font-medium">Hesap: -</div>
+                
+                <div id="history-list-container" class="space-y-2.5 w-full max-h-72 overflow-y-auto pr-1 text-left">
+                    <!-- Kayıtlı maçlar buraya listelenir -->
+                </div>
+
+                <button onclick="showScreen('screen-main-menu')" class="w-full py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-sm mt-3">
+                    Geri
+                </button>
+            </div>
+        </div>
+
+            </div>
+
+    <!-- FRIEND TOASTS -->
+    <div id="friend-toasts" class="fixed top-3 left-0 right-0 mx-auto w-full max-w-sm px-3 space-y-2 z-[70]"></div>
+
+    <!-- PROMOTION MODAL -->
+    <div id="promotion-modal" class="fixed inset-0 bg-black bg-opacity-80 z-50 flex items-center justify-center hidden animate-fade-in p-4">
+        <div class="bg-emerald-800 border-2 border-emerald-500 rounded-2xl p-6 max-w-xs w-full shadow-2xl text-center text-white">
+            <h3 class="text-xl font-bold mb-2 text-emerald-200">Taş Terfisi</h3>
+            <p class="text-xs text-emerald-100 mb-6">Piyonunuz başlangıç çizgisine ulaştı. Dönüşmek istediğiniz taşı seçin:</p>
+            
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="selectPromotionPiece('q')" class="flex flex-col items-center justify-center p-3 bg-emerald-900 hover:bg-emerald-700 border border-emerald-500 rounded-xl transition shadow">
+                    <span class="text-3xl mb-1">♛</span>
+                    <span class="text-xs font-bold">Vezir</span>
+                </button>
+                <button onclick="selectPromotionPiece('r')" class="flex flex-col items-center justify-center p-3 bg-emerald-900 hover:bg-emerald-700 border border-emerald-500 rounded-xl transition shadow">
+                    <span class="text-3xl mb-1">♜</span>
+                    <span class="text-xs font-bold">Kale</span>
+                </button>
+                <button onclick="selectPromotionPiece('b')" class="flex flex-col items-center justify-center p-3 bg-emerald-900 hover:bg-emerald-700 border border-emerald-500 rounded-xl transition shadow">
+                    <span class="text-3xl mb-1">♝</span>
+                    <span class="text-xs font-bold">Fil</span>
+                </button>
+                <button onclick="selectPromotionPiece('n')" class="flex flex-col items-center justify-center p-3 bg-emerald-900 hover:bg-emerald-700 border border-emerald-500 rounded-xl transition shadow">
+                    <span class="text-3xl mb-1">♞</span>
+                    <span class="text-xs font-bold">At</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GAME OVER MODAL -->
+    <div id="game-over-modal" class="fixed inset-0 bg-black bg-opacity-80 z-50 flex items-center justify-center hidden animate-fade-in p-4">
+        <div class="bg-emerald-800 border-2 border-emerald-500 rounded-2xl p-6 max-w-sm w-full shadow-2xl text-center text-white space-y-4">
+            <div id="game-over-title" class="text-3xl font-extrabold text-yellow-300">Kazandın</div>
+            <div id="game-over-desc" class="text-sm text-emerald-100">Tebrikler, harika bir galibiyet!</div>
+            <div id="game-over-elo" class="text-sm font-bold"></div>
+            <div id="game-over-streak" class="text-sm font-bold" style="color:#fdba74"></div>
+            
+            <div class="space-y-2 pt-2">
+                <button id="btn-play-again" onclick="playAgain()" class="w-full py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-amber-400 text-sm">
+                    Yeniden Oyna
+                </button>
+                <button onclick="closeGameOverModalAndMenu()" class="w-full py-2.5 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-xs">
+                    Ana Menüye Dön
+                </button>
+            </div>
+        </div>
+    </div>
+
+        <!-- GENERIC MODAL -->
+    <div id="generic-modal" class="fixed inset-0 bg-black bg-opacity-70 z-[60] flex items-center justify-center hidden animate-fade-in p-4">
+        <div class="bg-emerald-800 border-2 border-emerald-500 rounded-2xl p-6 max-w-xs w-full relative shadow-2xl text-center text-white">
+            <button onclick="closeGenericModal()" class="absolute top-3 right-3 text-white hover:text-red-300 font-bold text-xl px-2.5 py-0.5 rounded-full bg-emerald-900 hover:bg-emerald-950 transition">✕</button>
+            <div id="generic-modal-text" class="text-base font-semibold mt-6 mb-2">Bilgi</div>
+        </div>
+    </div>
+
+    <!-- DYNAMIC PROMPT MODAL -->
+    <div id="dynamic-prompt-modal" class="fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center hidden animate-fade-in p-4">
+        <div class="bg-emerald-800 border-2 border-emerald-500 rounded-2xl p-6 max-w-sm w-full relative shadow-2xl text-center text-white space-y-4">
+            <button onclick="closeDynamicModal()" class="absolute top-3 right-3 text-white hover:text-red-300 font-bold text-xl px-2.5 py-0.5 rounded-full bg-emerald-900 hover:bg-emerald-950 transition">✕</button>
+            <h3 id="dynamic-modal-title" class="text-xl font-extrabold text-emerald-200">Hesap</h3>
+            <div id="dynamic-modal-body" class="space-y-3 text-left"></div>
+        </div>
+    </div>
+
+    <!-- SCRIPT -->
+    <script>
+        // Kullanıcı ve Oyun Durum Değişkenleri
+        const memStore = {};
+        function storeGet(k) { try { const v = localStorage.getItem(k); if (v !== null) return v; } catch (e) {} return memStore[k] ?? null; }
+        function storeSet(k, v) { memStore[k] = v; try { localStorage.setItem(k, v); } catch (e) {} }
+        function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+        let aiTimer = null;
+        function scheduleAi(ms) { clearTimeout(aiTimer); aiTimer = setTimeout(aiMove, ms); }
+        function orderMoves(ms) { return ms.sort((a, b) => (b.captured ? 1 : 0) - (a.captured ? 1 : 0)); }
+        let currentUser = storeGet('chess_username') || '';
+        let selectedDifficulty = 'medium';
+
+        let chessGame = null;
+        let playerColor = 'w';
+        let selectedSquare = null;
+        let possibleMoves = [];
+        let pendingPromotionMove = null;
+
+        let matchHistoryList = [];
+        let positionHistoryCount = {};
+        
+        let matchResultType = 'win';
+        let matTuruText = '';
+
+        // --- Çevrimiçi (iki kişilik) oyun durumu ---
+        let onlineMode = false;      // şu an çevrimiçi bir maç ekranı açık mı
+        let onlineStarted = false;   // eşleşme kuruldu mu
+        let onlineEnded = false;     // maç bitti mi (mat, pat, teslim, ayrılma)
+        let onlinePeer = null, onlineConn = null, onlineRole = null, onlineRoomCode = '';
+        let onlineHostPref = 'random', onlineHostColor = 'w', onlineOppName = '';
+        let onlineRematch = { me: false, opp: false };
+        let onlineTimer = null, onlinePingTimer = null, onlineLastSeen = 0;
+
+        // --- Taş sürükle-bırak (fare, dokunmatik, kalem) ---
+        let drag = null;
+        let suppressNextClick = false;
+        const boardGridEl = document.getElementById('chessboard-grid');
+
+        function squareFromPoint(x, y) {
+            const el = document.elementFromPoint(x, y);
+            const sq = el && el.closest ? el.closest('[data-sq]') : null;
+            return sq ? sq.dataset.sq : null;
+        }
+
+        // Kareleri yeniden oluşturmadan seçim/hamle vurgularını günceller (sürükleme sırasında dokunulan eleman silinmesin diye)
+        function paintBoardHighlights() {
+            boardGridEl.querySelectorAll('[data-sq]').forEach(el => {
+                const name = el.dataset.sq;
+                const isDark = ((8 - parseInt(name[1], 10)) + (name.charCodeAt(0) - 97)) % 2 === 1;
+                let bg = isDark ? 'board-square-dark' : 'board-square-light';
+                if (selectedSquare === name) bg = 'bg-yellow-500';
+                if (possibleMoves.includes(name)) bg = isDark ? 'sq-hl-dark ring-2 ring-yellow-400' : 'sq-hl-light ring-2 ring-yellow-500';
+                el.className = 'w-full h-full flex items-center justify-center cursor-pointer transition-colors relative ' + bg;
+            });
+        }
+
+        function endDrag() {
+            if (drag) {
+                if (drag.ghost) drag.ghost.remove();
+                if (drag.hover) drag.hover.style.outline = '';
+                try { if (drag.captured) boardGridEl.releasePointerCapture(drag.id); } catch (err) {}
+            }
+            drag = null;
+            document.body.style.cursor = '';
+            window.removeEventListener('pointermove', onDragMove);
+            window.removeEventListener('pointerup', onDragEnd);
+            window.removeEventListener('pointercancel', onDragCancel);
+        }
+
+        function onBoardPointerDown(e) {
+            if (drag) endDrag();
+            if (!e.isPrimary || e.button !== 0 || !chessGame || chessGame.game_over() || onlineEnded || chessGame.turn() !== playerColor) return;
+            const sqEl = e.target.closest('[data-sq]');
+            if (!sqEl) return;
+            const piece = chessGame.get(sqEl.dataset.sq);
+            if (!piece || piece.color !== playerColor) return;
+            const size = sqEl.getBoundingClientRect().width * 1.1;
+            drag = { id: e.pointerId, from: sqEl.dataset.sq, startX: e.clientX, startY: e.clientY, size: size, lift: e.pointerType === 'touch' ? size * 0.7 : 0, active: false, captured: false, ghost: null, hover: null };
+            window.addEventListener('pointermove', onDragMove);
+            window.addEventListener('pointerup', onDragEnd);
+            window.addEventListener('pointercancel', onDragCancel);
+        }
+
+        function onDragMove(e) {
+            if (!drag || e.pointerId !== drag.id) return;
+            if (!drag.active) {
+                if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 6) return;
+                const src = boardGridEl.querySelector('[data-sq="' + drag.from + '"]');
+                const svg = src ? src.querySelector('svg') : null;
+                if (!svg) { endDrag(); return; }
+                drag.active = true;
+                // Parmak/fare olayları tahtadan çıksa bile bu sabit elemana gelsin
+                try { boardGridEl.setPointerCapture(drag.id); drag.captured = true; } catch (err) {}
+                selectedSquare = drag.from;
+                possibleMoves = chessGame.moves({ square: drag.from, verbose: true }).map(m => m.to);
+                paintBoardHighlights();
+                const ghost = svg.cloneNode(true);
+                ghost.style.cssText = 'position:fixed;left:0;top:0;z-index:70;pointer-events:none;max-width:none;max-height:none;transition:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,0.45));width:' + drag.size + 'px;height:' + drag.size + 'px;';
+                document.body.appendChild(ghost);
+                drag.ghost = ghost;
+                svg.style.opacity = '0.3';
+                document.body.style.cursor = 'grabbing';
+            }
+            const x = e.clientX;
+            const y = e.clientY - drag.lift;
+            drag.ghost.style.transform = 'translate(' + (x - drag.size / 2) + 'px, ' + (y - drag.size / 2) + 'px)';
+            const sq = squareFromPoint(x, y);
+            const el = sq ? boardGridEl.querySelector('[data-sq="' + sq + '"]') : null;
+            if (el !== drag.hover) {
+                if (drag.hover) drag.hover.style.outline = '';
+                if (el) { el.style.outline = '3px solid rgba(255,255,255,0.85)'; el.style.outlineOffset = '-3px'; }
+                drag.hover = el;
+            }
+        }
+
+        function onDragEnd(e) {
+            if (!drag || e.pointerId !== drag.id) return;
+            const d = drag;
+            const target = d.active ? squareFromPoint(e.clientX, e.clientY - d.lift) : null;
+            endDrag();
+            if (!d.active) return; // sürükleme olmadı: normal tıklama mantığı çalışır
+            suppressNextClick = true;
+            setTimeout(() => { suppressNextClick = false; }, 80);
+            if (!target) { selectedSquare = null; possibleMoves = []; }
+            renderGameBoard();
+            if (target && target !== d.from) handleSquareClick(target);
+        }
+
+        function onDragCancel(e) {
+            if (!drag || e.pointerId !== drag.id) return;
+            const wasActive = drag.active;
+            endDrag();
+            if (wasActive) { selectedSquare = null; possibleMoves = []; renderGameBoard(); }
+        }
+
+        boardGridEl.addEventListener('pointerdown', onBoardPointerDown);
+        boardGridEl.addEventListener('contextmenu', e => e.preventDefault());
+        boardGridEl.addEventListener('touchmove', e => { if (drag && drag.active) e.preventDefault(); }, { passive: false });
+
+        // --- Özel maç kurulumu ---
+        let customBoard = {};
+        let customSel = null;
+        let customColor = 'w';
+        let diffReturnScreen = 'screen-single-menu';
+        let matchStartFen = null;
+        let cdrag = null;
+        const PAL_ORDER = ['K', 'Q', 'R', 'B', 'N', 'P'];
+
+        function openCustomSetup() { customBoard = {}; customSel = null; customColor = 'w'; renderCustom(); showScreen('screen-custom'); }
+        function customBack() { showScreen('screen-play-menu'); }
+        function customDifficulty() { diffReturnScreen = 'screen-custom'; showScreen('screen-difficulty-menu'); }
+        function customClear() { customBoard = {}; renderCustom(); }
+        function customStandard() {
+            customBoard = {};
+            const back = 'RNBQKBNR';
+            for (let i = 0; i < 8; i++) {
+                const f = String.fromCharCode(97 + i);
+                customBoard[f + '1'] = back[i]; customBoard[f + '2'] = 'P';
+                customBoard[f + '7'] = 'p'; customBoard[f + '8'] = back[i].toLowerCase();
+            }
+            renderCustom();
+        }
+
+        function renderCustom() {
+            const grid = document.getElementById('custom-grid');
+            grid.innerHTML = '';
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const sq = String.fromCharCode(97 + c) + (8 - r);
+                    const d = document.createElement('div');
+                    d.dataset.csq = sq;
+                    d.className = 'w-full h-full flex items-center justify-center cursor-pointer ' + (((r + c) % 2 === 1) ? 'board-square-dark' : 'board-square-light');
+                    if (customBoard[sq]) d.innerHTML = pieceSvgs[customBoard[sq]] || '';
+                    grid.appendChild(d);
+                }
+            }
+            ['w', 'b'].forEach(col => {
+                const tile = 'w-11 h-11 flex items-center justify-center rounded-lg border cursor-pointer ';
+                let h = PAL_ORDER.map(p => {
+                    const k = col === 'w' ? p : p.toLowerCase();
+                    return `<div data-pal='${k}' class='${tile}bg-emerald-800 border-emerald-600 ${customSel === k ? 'ring-2 ring-yellow-400' : ''}'>${pieceSvgs[k]}</div>`;
+                }).join('');
+                const hs = col === 'w' ? 'filter:grayscale(1) brightness(2.5)' : 'filter:grayscale(1) brightness(0)';
+                h += `<div data-hand='${col}' class='${tile}bg-gray-400 border-gray-300 text-2xl ${customColor === col ? 'ring-2 ring-yellow-400' : ''}'><span style='${hs}'>✋</span></div>`;
+                document.getElementById('custom-pal-' + col).innerHTML = h;
+            });
+            document.getElementById('custom-hint').innerText = 'Oynayacağın renk: ' + (customColor === 'w' ? 'Beyaz' : 'Siyah') + '. Taşı sürükleyip tahtaya bırak ya da taşı seçip karelere dokun. Tahtadaki taşı dışarı sürükleyerek veya (seçili taş yokken) dokunarak kaldır.';
+        }
+
+        const customScreenEl = document.getElementById('screen-custom');
+        customScreenEl.addEventListener('pointerdown', onCustomPointerDown);
+        customScreenEl.addEventListener('contextmenu', e => e.preventDefault());
+        customScreenEl.addEventListener('touchmove', e => { if (cdrag && cdrag.active) e.preventDefault(); }, { passive: false });
+
+        function onCustomPointerDown(e) {
+            if (!e.isPrimary || e.button !== 0) return;
+            if (cdrag) endCustomDrag();
+            const hand = e.target.closest('[data-hand]');
+            if (hand) { customColor = hand.dataset.hand; renderCustom(); return; }
+            const pal = e.target.closest('[data-pal]');
+            const sqEl = e.target.closest('[data-csq]');
+            const src = pal || sqEl;
+            if (!src) return;
+            const sq = sqEl ? sqEl.dataset.csq : null;
+            const size = src.getBoundingClientRect().width * 1.1;
+            cdrag = { id: e.pointerId, pal: !!pal, sq: sq, piece: pal ? pal.dataset.pal : (customBoard[sq] || null), x: e.clientX, y: e.clientY, size: size, lift: e.pointerType === 'touch' ? size * 0.7 : 0, active: false, captured: false, ghost: null, hover: null };
+            window.addEventListener('pointermove', onCustomMove);
+            window.addEventListener('pointerup', onCustomEnd);
+            window.addEventListener('pointercancel', onCustomCancel);
+        }
+
+        function endCustomDrag() {
+            if (cdrag) {
+                if (cdrag.ghost) cdrag.ghost.remove();
+                if (cdrag.hover) cdrag.hover.style.outline = '';
+                try { if (cdrag.captured) customScreenEl.releasePointerCapture(cdrag.id); } catch (err) {}
+            }
+            cdrag = null;
+            window.removeEventListener('pointermove', onCustomMove);
+            window.removeEventListener('pointerup', onCustomEnd);
+            window.removeEventListener('pointercancel', onCustomCancel);
+        }
+
+        function onCustomMove(e) {
+            if (!cdrag || !cdrag.piece || e.pointerId !== cdrag.id) return;
+            if (!cdrag.active) {
+                if (Math.hypot(e.clientX - cdrag.x, e.clientY - cdrag.y) < 6) return;
+                cdrag.active = true;
+                try { customScreenEl.setPointerCapture(cdrag.id); cdrag.captured = true; } catch (err) {}
+                const tmp = document.createElement('div');
+                tmp.innerHTML = pieceSvgs[cdrag.piece];
+                const ghost = tmp.firstElementChild;
+                ghost.style.cssText = 'position:fixed;left:0;top:0;z-index:70;pointer-events:none;max-width:none;max-height:none;transition:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,0.45));width:' + cdrag.size + 'px;height:' + cdrag.size + 'px;';
+                document.body.appendChild(ghost);
+                cdrag.ghost = ghost;
+                // Kaynak taşı silmeden sadece soluklaştır (dokunulan eleman yerinde kalsın)
+                if (!cdrag.pal) {
+                    const s = document.querySelector('#custom-grid [data-csq="' + cdrag.sq + '"] svg');
+                    if (s) s.style.opacity = '0.25';
+                }
+            }
+            const x = e.clientX;
+            const y = e.clientY - cdrag.lift;
+            cdrag.ghost.style.transform = 'translate(' + (x - cdrag.size / 2) + 'px, ' + (y - cdrag.size / 2) + 'px)';
+            const under = document.elementFromPoint(x, y);
+            const el = under && under.closest ? under.closest('[data-csq]') : null;
+            if (el !== cdrag.hover) {
+                if (cdrag.hover) cdrag.hover.style.outline = '';
+                if (el) { el.style.outline = '3px solid rgba(255,255,255,0.85)'; el.style.outlineOffset = '-3px'; }
+                cdrag.hover = el;
+            }
+        }
+
+        function onCustomEnd(e) {
+            const d = cdrag;
+            if (!d || e.pointerId !== d.id) return;
+            endCustomDrag();
+            if (d.active) {
+                const el = document.elementFromPoint(e.clientX, e.clientY - d.lift);
+                const t = el ? el.closest('[data-csq]') : null;
+                if (!d.pal) delete customBoard[d.sq]; // tahtadan alınan taş bırakılmazsa kalkmış olur
+                if (t) customBoard[t.dataset.csq] = d.piece;
+            } else if (d.pal) {
+                customSel = (customSel === d.piece) ? null : d.piece;
+            } else if (d.sq) {
+                if (customSel) customBoard[d.sq] = customSel; else delete customBoard[d.sq];
+            }
+            renderCustom();
+        }
+
+        function onCustomCancel(e) {
+            if (!cdrag || e.pointerId !== cdrag.id) return;
+            endCustomDrag();
+            renderCustom();
+        }
+        function buildCustomFen() {
+            const kings = { K: 0, k: 0 };
+            const rows = [];
+            for (let r = 8; r >= 1; r--) {
+                let row = '', empty = 0;
+                for (let c = 0; c < 8; c++) {
+                    const p = customBoard[String.fromCharCode(97 + c) + r];
+                    if (!p) { empty++; continue; }
+                    if (empty) { row += empty; empty = 0; }
+                    row += p;
+                    if (p === 'K' || p === 'k') kings[p]++;
+                    if ((p === 'P' || p === 'p') && (r === 1 || r === 8)) return { err: 'Piyonlar 1. veya 8. sıraya konamaz.' };
+                }
+                if (empty) row += empty;
+                rows.push(row);
+            }
+            if (kings.K !== 1 || kings.k !== 1) return { err: 'Her renkten tam olarak bir şah olmalı.' };
+            const b = customBoard;
+            let cas = '';
+            if (b.e1 === 'K' && b.h1 === 'R') cas += 'K';
+            if (b.e1 === 'K' && b.a1 === 'R') cas += 'Q';
+            if (b.e8 === 'k' && b.h8 === 'r') cas += 'k';
+            if (b.e8 === 'k' && b.a8 === 'r') cas += 'q';
+            const base = rows.join('/') + ' ';
+            const rest = ' ' + (cas || '-') + ' - 0 1';
+            if (new Chess(base + 'b' + rest).in_check()) return { err: 'Beyaz oynayacakken siyah şah şahta olamaz; konumu değiştir.' };
+            const fen = base + 'w' + rest;
+            if (new Chess(fen).game_over()) return { err: 'Bu konumda oyun hemen bitiyor (mat, pat veya yetersiz materyal). Taşları değiştir.' };
+            return { fen: fen };
+        }
+
+        function startCustomGame() {
+            const res = buildCustomFen();
+            if (res.err) { openModalWithCloseButton(res.err); return; }
+            startChessGame(res.fen, customColor);
+        }
+
+                // Modern Neo Tarzı İyileştirilmiş Satranç Taşları SVG Seti
+        const pieceSvgs = {
+            'P': `<svg viewBox="0 0 45 45" class="chess-piece-svg drop-shadow-md"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03C15.41 27.09 11 31.5 11 37h23c0-5.5-4.41-9.91-7.41-10.97C28.06 24.84 29 23.03 29 21c0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#ffffff" stroke="#18181b" stroke-width="1.7" stroke-linejoin="round"/></svg>`,
+            'R': `<svg viewBox="0 0 45 45" class="chess-piece-svg drop-shadow-md"><g fill="#ffffff" stroke="#18181b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36h21l-1.5-4h-18l-1.5 4zM14 29.5v-13h17v13H14z"/><path d="M14 16.5L11 14h23l-3 2.5H14zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z"/><path d="M12 35.5h21M13 31.5h19M14 29.5h17" fill="none" stroke-width="1.2"/></g></svg>`,
+            'N': `<svg viewBox="0 0 45 45" class="chess-piece-svg drop-shadow-md"><g fill="#ffffff" stroke="#18181b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/><circle cx="15" cy="15.5" r="1.3" fill="#18181b" stroke="none"/><path d="M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0z" fill="#18181b" stroke="none"/></g></svg>`,
+            'B': `<svg viewBox="0 0 45 45" class="chess-piece-svg drop-shadow-md"><g fill="#ffffff" stroke="#18181b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.46 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><circle cx="22.5" cy="8" r="2.3"/><path d="M17.5 26h10M15 30h15M22.5 15.5v5M20 18h5" fill="none" stroke-width="1.5"/></g></svg>`,
+            'Q': `<svg viewBox="0 0 45 45" class="chess-piece-svg drop-shadow-md"><g fill="#ffffff" stroke="#18181b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2"/><circle cx="14" cy="9" r="2"/><circle cx="22.5" cy="8" r="2"/><circle cx="31" cy="9" r="2"/><circle cx="39" cy="12" r="2"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12z"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none" stroke-width="1.3"/></g></svg>`,
+            'K': `<svg viewBox="0 0 45 45" class="chess-piece-svg drop-shadow-md"><g fill="#ffffff" stroke="#18181b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5" fill="none"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/><path d="M11.5 30c5.5-3 15.5-3 21 0M11.5 33.5c5.5-3 15.5-3 21 0M11.5 37c5.5-3 15.5-3 21 0" fill="none" stroke-width="1.3"/></g></svg>`,
+            'p': `<svg viewBox="0 0 45 45" class="chess-piece-svg drop-shadow-md"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03C15.41 27.09 11 31.5 11 37h23c0-5.5-4.41-9.91-7.41-10.97C28.06 24.84 29 23.03 29 21c0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#323236" stroke="#111113" stroke-width="1.7" stroke-linejoin="round"/></svg>`,
+            'r': `<svg viewBox="0 0 45 45" class="chess-piece-svg drop-shadow-md"><g fill="#323236" stroke="#111113" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12.5 32l1.5-2.5h17l1.5 2.5h-20zM12 36v-4h21v4H12z"/><path d="M14 29.5v-13h17v13H14z"/><path d="M14 16.5L11 14h23l-3 2.5H14zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z"/><path d="M12 35.5h21M13 31.5h19M14 29.5h17M14 16.5h17M11 14h23" fill="none" stroke="#d4d4d8" stroke-width="1.1"/></g></svg>`,
+            'n': `<svg viewBox="0 0 45 45" class="chess-piece-svg drop-shadow-md"><g fill="#323236" stroke="#111113" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/><circle cx="15" cy="15.5" r="1.3" fill="#ffffff" stroke="none"/><path d="M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0z" fill="#ffffff" stroke="none"/><path d="M24.5 10.5c.5 2 1.5 5 1.5 11.5s-2 11.5-2 16.5" fill="none" stroke="#a1a1aa" stroke-width="1.1"/></g></svg>`,
+            'b': `<svg viewBox="0 0 45 45" class="chess-piece-svg drop-shadow-md"><g fill="#323236" stroke="#111113" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.46 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><circle cx="22.5" cy="8" r="2.3"/><path d="M17.5 26h10M15 30h15M22.5 15.5v5M20 18h5" fill="none" stroke="#e4e4e7" stroke-width="1.4"/></g></svg>`,
+            'q': `<svg viewBox="0 0 45 45" class="chess-piece-svg drop-shadow-md"><g fill="#323236" stroke="#111113" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2"/><circle cx="14" cy="9" r="2"/><circle cx="22.5" cy="8" r="2"/><circle cx="31" cy="9" r="2"/><circle cx="39" cy="12" r="2"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12z"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none" stroke="#d4d4d8" stroke-width="1.2"/></g></svg>`,
+            'k': `<svg viewBox="0 0 45 45" class="chess-piece-svg drop-shadow-md"><g fill="#323236" stroke="#111113" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5" fill="none"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/><path d="M11.5 30c5.5-3 15.5-3 21 0M11.5 33.5c5.5-3 15.5-3 21 0M11.5 37c5.5-3 15.5-3 21 0" fill="none" stroke="#d4d4d8" stroke-width="1.2"/></g></svg>`
+        };
+
+        const pieceFullNames = {
+            'p': 'Piyon', 'r': 'Kale', 'n': 'At', 'b': 'Fil', 'q': 'Vezir', 'k': 'Şah'
+        };
+
+        window.addEventListener('load', () => {
+            generateBgBoard();
+            setTimeout(() => {
+                const splash = document.getElementById('screen-splash');
+                if (splash) {
+                    splash.classList.add('opacity-0');
+                    setTimeout(() => {
+                        splash.classList.add('hidden');
+                        updateUserBadgeDisplay();
+                        showScreen('screen-main-menu');
+                    }, 500);
+                }
+            }, 1000);
+        });
+
+        function updateUserBadgeDisplay() {
+            const badge = document.getElementById('main-user-badge');
+            if (badge) badge.innerText = (currentUser ? `Aktif Hesap: ${currentUser}` : 'Giriş yapılmadı') + ` · ELO ${playerElo}`;
+        }
+
+        function showScreen(screenId) {
+
+            const screens = ['screen-splash', 'screen-main-menu', 'screen-play-menu', 'screen-settings-menu', 'screen-themes', 'screen-difficulty-menu', 'screen-single-menu', 'screen-custom', 'screen-tutorial', 'screen-tutorial-map', 'screen-online', 'screen-friends', 'screen-chat', 'screen-game', 'screen-history'];
+            screens.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+            const target = document.getElementById(screenId);
+            if (target) target.classList.remove('hidden');
+        }
+
+        function openModalWithCloseButton(msg) {
+            document.getElementById('generic-modal-text').innerText = msg;
+            document.getElementById('generic-modal').classList.remove('hidden');
+        }
+        function closeGenericModal() {
+            document.getElementById('generic-modal').classList.add('hidden');
+        }
+
+        function generateBgBoard() {
+            const bg = document.getElementById('bg-board');
+            if (!bg) return;
+            bg.innerHTML = '';
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const tile = document.createElement('div');
+                    tile.className = ((r + c) % 2 === 1) ? 'bg-emerald-900' : 'bg-emerald-950';
+                    bg.appendChild(tile);
+                }
+            }
+        }
+
+        // --- ELO sistemi ---
+        const ELO_START = 800;
+        const AI_ELO = { easy: 700, medium: 1200, hard: 1800 };
+        let playerElo = ELO_START;
+        let eloApplied = false;
+
+        // Puan yükseldikçe K düşer: aynı galibiyet daha az puan kazandırır
+        function eloK(r) { return r < 1000 ? 40 : (r < 1500 ? 30 : (r < 2000 ? 20 : 12)); }
+
+        function applyEloResult(result) {
+            const opp = AI_ELO[selectedDifficulty] || 1200;
+            const expected = 1 / (1 + Math.pow(10, (opp - playerElo) / 400));
+            const score = (result === 'win') ? 1 : (result === 'draw' ? 0.5 : 0);
+            let delta = Math.round(eloK(playerElo) * (score - expected));
+            if (result === 'win' && delta < 1) delta = 1;
+            if (result === 'lose' && delta > -1) delta = -1;
+            const before = playerElo;
+            playerElo = Math.max(100, playerElo + delta);
+            saveUserSettings();
+            updateUserBadgeDisplay();
+            return { before: before, after: playerElo, delta: playerElo - before };
+        }
+
+        // --- Öğretici: harita ve bölümler ---
+        // Her bölümün içinde birkaç adım vardır. Şimdilik tek bölüm var: "Taşlar nasıl oynar?"
+        const TUT_STEPS = [
+            { piece: 'R', start: 'd4', title: 'Kale', text: 'Kale yatay ve dikey düz gider. Önünde engel yoksa istediği kadar kare ilerleyebilir. Yeşil karelerden birine dokunarak kaleyi oynat.', ok: 'Harika! Kale düz çizgilerde ilerler.' },
+            { piece: 'B', start: 'e3', title: 'Fil', text: 'Fil çapraz gider ve hep aynı renkli karelerde kalır. Yeşil karelerden birine dokunarak fili oynat.', ok: 'Güzel! Fil yalnızca çaprazlarda ilerler.' },
+            { piece: 'Q', start: 'd4', title: 'Vezir', text: 'Vezir en güçlü taştır: kale gibi düz, fil gibi çapraz gider. Yeşil karelerden birine dokun.', ok: 'Mükemmel! Vezir hem düz hem çapraz hareket eder.' },
+            { piece: 'N', start: 'e4', title: 'At', text: 'At “L” çizer: bir yönde 2 kare, sonra dik yönde 1 kare. Diğer taşların üzerinden atlayabilen tek taştır. Yeşil karelerden birine dokun.', ok: 'Süper! At L şeklinde zıplar.' },
+            { piece: 'K', start: 'e4', title: 'Şah', text: 'Şah en önemli taştır; onu kaybedersen oyun biter. Her yöne yalnızca 1 kare gidebilir. Yeşil karelerden birine dokun.', ok: 'Doğru! Şah yavaş ama çok değerlidir.' },
+            { piece: 'P', start: 'e2', title: 'Piyon', text: 'Piyon ileri doğru 1 kare gider (ilk hamlesinde 2 kare de gidebilir). Çapraz önündeki rakip taşı yer. Yeşil karelerden birine dokun.', ok: 'Bravo! Piyon ileri yürür, çaprazdan yer.', extra: [{ sq: 'd3', piece: 'p' }, { sq: 'f3', piece: 'p' }] },
+            { piece: 'R', start: 'a1', title: 'Şah çek', text: 'Rakip şahı tehdit etmeye “şah çekmek” denir. Kaleyi, siyah şahı tehdit edecek bir kareye götür. İpucu: şahla aynı sıraya ya da dosyaya bak.', ok: 'Şah! Siyah şah tehdit altında.', fail: 'Bu hamle şah çekmiyor. Siyah şahla aynı sırada ya da dosyada olan bir kare seç.', goal: ['a8', 'e1'], extra: [{ sq: 'e8', piece: 'k' }, { sq: 'h2', piece: 'K' }] },
+            { piece: 'R', start: 'a1', title: 'Şah mat', text: 'Şahın kaçamadığı ve korunamadığı duruma “şah mat” denir ve oyunu kazandırır. Siyah şahın önü kendi piyonlarıyla kapalı. Kaleyi şah mat yapacak kareye götür.', ok: 'Şah mat! Siyah şahın kaçacak yeri yok, oyunu kazandın.', fail: 'Bu şah mat değil. Siyah şahla aynı sıradaki kareyi dene.', goal: ['a8'], extra: [{ sq: 'g8', piece: 'k' }, { sq: 'f7', piece: 'p' }, { sq: 'g7', piece: 'p' }, { sq: 'h7', piece: 'p' }, { sq: 'g1', piece: 'K' }] }
+        ];
+        const TUT_LEVELS = [
+            { title: 'Taşlar nasıl oynar?', icon: 'N', steps: TUT_STEPS }
+        ];
+        let tutIndex = 0;      // seçili bölüm
+        let tutStep = 0;       // bölümün içindeki adım
+        let streak = { n: 0, last: '', best: 0, days: [] };   // günlük seri
+        let tutProgress = 0;   // tamamlanan bölüm sayısı (sıradaki bölüm = tutProgress)
+        let tutPieces = {};
+        let tutPos = '';
+        let tutDests = [];
+        let tutDone = false;
+
+        function tutorialDests(step) {
+            const f0 = step.start.charCodeAt(0) - 97;
+            const r0 = parseInt(step.start[1], 10) - 1;
+            const occ = {};
+            (step.extra || []).forEach(e => { occ[e.sq] = e.piece; });
+            const sqName = (f, r) => String.fromCharCode(97 + f) + (r + 1);
+            const out = [];
+            const add = (f, r) => {
+                if (f < 0 || f > 7 || r < 0 || r > 7) return;
+                const o = occ[sqName(f, r)];
+                if (o && o === o.toUpperCase()) return;   // kendi taşımızın üstüne gidilmez
+                out.push(sqName(f, r));
+            };
+            const slide = dirs => dirs.forEach(d => {
+                let f = f0 + d[0], r = r0 + d[1];
+                while (f >= 0 && f < 8 && r >= 0 && r < 8) {
+                    const o = occ[sqName(f, r)];
+                    if (o) { if (o === o.toLowerCase()) out.push(sqName(f, r)); break; }   // rakip taşı yenir, yol kesilir
+                    out.push(sqName(f, r));
+                    f += d[0]; r += d[1];
+                }
+            });
+            const straight = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            const diagonal = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+            switch (step.piece) {
+                case 'R': slide(straight); break;
+                case 'B': slide(diagonal); break;
+                case 'Q': slide(straight.concat(diagonal)); break;
+                case 'N': [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]].forEach(d => add(f0 + d[0], r0 + d[1])); break;
+                case 'K': straight.concat(diagonal).forEach(d => add(f0 + d[0], r0 + d[1])); break;
+                case 'P':
+                    if (!occ[sqName(f0, r0 + 1)]) {
+                        add(f0, r0 + 1);
+                        if (r0 === 1 && !occ[sqName(f0, r0 + 2)]) add(f0, r0 + 2);
+                    }
+                    [-1, 1].forEach(df => {
+                        const o = occ[sqName(f0 + df, r0 + 1)];
+                        if (o && o === o.toLowerCase()) add(f0 + df, r0 + 1);
+                    });
+                    break;
+            }
+            return out;
+        }
+
+        function setTutFeedback(msg, cls) {
+            const el = document.getElementById('tut-feedback');
+            el.innerText = msg;
+            el.className = 'text-sm font-semibold min-h-[1.25rem] ' + (cls || '');
+        }
+
+        function setMapMsg(msg, cls) {
+            const el = document.getElementById('tut-map-msg');
+            el.innerText = msg;
+            el.className = 'text-xs font-semibold min-h-[1rem] mb-2 text-center ' + (cls || '');
+        }
+
+        function renderTutorial() {
+            const grid = document.getElementById('tut-grid');
+            grid.innerHTML = '';
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const sq = String.fromCharCode(97 + c) + (8 - r);
+                    const dark = ((r + c) % 2 === 1);
+                    let bg = dark ? 'board-square-dark' : 'board-square-light';
+                    let extra = '';
+                    if (sq === tutPos && !tutDone) bg = 'bg-yellow-500';
+                    else if (tutDests.includes(sq)) { bg = dark ? 'sq-hl-dark' : 'sq-hl-light'; extra = ' cursor-pointer ring-2 ring-inset ring-yellow-400'; }
+                    const d = document.createElement('div');
+                    d.className = 'w-full h-full flex items-center justify-center ' + bg + extra;
+                    if (tutPieces[sq]) d.innerHTML = pieceSvgs[tutPieces[sq]] || '';
+                    d.onclick = () => tutorialTap(sq);
+                    grid.appendChild(d);
+                }
+            }
+        }
+
+        function loadTutorialStep() {
+            const lvl = TUT_LEVELS[tutIndex];
+            const step = lvl.steps[tutStep];
+            tutDone = false;
+            tutPos = step.start;
+            tutPieces = {};
+            tutPieces[step.start] = step.piece;
+            (step.extra || []).forEach(e => { tutPieces[e.sq] = e.piece; });
+            tutDests = tutorialDests(step);
+            document.getElementById('tut-head').innerText = lvl.title;
+            document.getElementById('tut-step').innerText = 'Adım ' + (tutStep + 1) + ' / ' + lvl.steps.length;
+            document.getElementById('tut-title').innerText = step.title;
+            document.getElementById('tut-text').innerText = step.text;
+            setTutFeedback('', '');
+            document.getElementById('tut-next').classList.add('hidden');
+            renderTutorial();
+        }
+
+        function tutorialTap(sq) {
+            if (tutDone) return;
+            const lvl = TUT_LEVELS[tutIndex];
+            const step = lvl.steps[tutStep];
+            if (!tutDests.includes(sq)) {
+                if (sq !== tutPos) setTutFeedback('Yeşil işaretli karelerden birine dokun.', 'text-amber-400');
+                return;
+            }
+            if (step.goal && !step.goal.includes(sq)) {
+                setTutFeedback(step.fail || 'Bu hamle doğru değil, tekrar dene.', 'text-amber-400');
+                return;
+            }
+            const captured = (step.extra || []).some(e => e.sq === sq);
+            delete tutPieces[tutPos];
+            tutPieces[sq] = step.piece;
+            tutPos = sq;
+            tutDone = true;
+            tutDests = [];
+            const lastStep = (tutStep === lvl.steps.length - 1);
+            if (lastStep) markStreak();   // öğretici bölümü bitirmek de günlük seriye sayılır
+            const isNew = lastStep && (tutIndex === tutProgress);   // bölüm ilk kez bitiyor
+            if (isNew) { tutProgress++; saveUserSettings(); }
+            playSound(captured ? 'capture' : 'move');
+            setTutFeedback(step.ok + (isNew ? ' Öğretici tamamlandı ✓' : ''), 'text-emerald-400');
+            const next = document.getElementById('tut-next');
+            next.innerText = lastStep ? 'Bitir' : 'Sonraki adım';
+            next.classList.remove('hidden');
+            renderTutorial();
+        }
+
+        function tutorialNext() {
+            const lvl = TUT_LEVELS[tutIndex];
+            if (tutStep + 1 < lvl.steps.length) {
+                tutStep++;
+                loadTutorialStep();
+            } else {
+                openTutorialMap();
+                if (tutProgress > tutIndex) {
+                    setMapMsg('Tebrikler, öğreticiyi tamamladın! 🎉', 'text-emerald-400');
+                    playSound('win');
+                }
+            }
+        }
+
+        function tutorialExit() { openTutorialMap(); }
+        function tutorialMapExit() { showScreen('screen-main-menu'); }
+
+        function renderTutorialMap() {
+            const n = TUT_LEVELS.length, rowH = 130, W = 320, H = Math.max(n * rowH + 40, 220);
+            const pts = TUT_LEVELS.map((_, i) => ({ x: Math.round(W / 2 + 85 * Math.sin(i * 1.15)), y: 70 + i * rowH }));
+            const box = document.getElementById('tut-map');
+            box.style.aspectRatio = W + ' / ' + H;
+            const lockSvg = "<svg viewBox='0 0 24 24' class='w-1/2 h-1/2' fill='#9ca3af'><path d='M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9z'/></svg>";
+            let html = "<svg viewBox='0 0 " + W + " " + H + "' class='absolute inset-0 w-full h-full'>";
+            for (let i = 0; i < n - 1; i++) {
+                const a = pts[i], b = pts[i + 1];
+                const done = i < tutProgress;
+                html += "<path d='M " + a.x + " " + a.y + " C " + a.x + " " + (a.y + 65) + ", " + b.x + " " + (b.y - 65) + ", " + b.x + " " + b.y + "' fill='none' stroke='" + (done ? '#34d399' : '#4b5563') + "' stroke-width='" + (done ? 10 : 8) + "' stroke-linecap='round'" + (done ? '' : " stroke-dasharray='1 18'") + "/>";
+            }
+            html += '</svg>';
+            pts.forEach((p, i) => {
+                const lvl = TUT_LEVELS[i];
+                const done = i < tutProgress, cur = (i === tutProgress), locked = i > tutProgress;
+                const left = ((p.x - 36) / W * 100).toFixed(2), top = ((p.y - 36) / H * 100).toFixed(3), w = (72 / W * 100).toFixed(2);
+                const look = done ? 'bg-emerald-500 border-emerald-300' : (cur ? 'bg-amber-500 border-amber-300 animate-pulse' : 'bg-gray-700 border-gray-600');
+                html += "<button id='tut-node-" + i + "' onclick='openTutorialLevel(" + i + ")' class='absolute rounded-full border-4 flex items-center justify-center shadow-xl transition active:scale-95 " + look + "' style='left:" + left + "%;top:" + top + "%;width:" + w + "%;aspect-ratio:1'>"
+                    + (locked ? lockSvg : pieceSvgs[lvl.icon])
+                    + (done ? "<span class='absolute -top-1 -right-1 w-6 h-6 rounded-full bg-white text-emerald-600 text-xs font-extrabold flex items-center justify-center shadow'>✓</span>" : '')
+                    + (cur ? "<span class='absolute -top-8 left-1/2 -translate-x-1/2 bg-white text-emerald-700 text-[11px] font-extrabold px-2 py-0.5 rounded-lg shadow whitespace-nowrap'>BAŞLA</span>" : '')
+                    + "<span class='absolute top-full mt-1 left-1/2 -translate-x-1/2 text-[12px] font-bold whitespace-nowrap " + (locked ? 'text-gray-500' : 'text-gray-200') + "'>" + lvl.title + "</span></button>";
+            });
+            box.innerHTML = html;
+            document.getElementById('tut-progress').innerText = Math.min(tutProgress, n) + ' / ' + n;
+        }
+
+        function openTutorialLevel(i) {
+            if (i > tutProgress) {
+                setMapMsg('Bu bölümü açmak için önce önceki bölümü tamamla.', 'text-amber-400');
+                return;
+            }
+            tutIndex = i;
+            tutStep = 0;
+            loadTutorialStep();
+            showScreen('screen-tutorial');
+        }
+
+        function openTutorialMap() {
+            renderTutorialMap();
+            setMapMsg(tutProgress >= TUT_LEVELS.length ? 'Öğreticiyi tamamladın! İstediğin zaman tekrar oynayabilirsin.' : '', 'text-emerald-400');
+            showScreen('screen-tutorial-map');
+            requestAnimationFrame(() => {
+                const el = document.getElementById('tut-node-' + Math.min(tutProgress, TUT_LEVELS.length - 1));
+                if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
+            });
+        }
+
+        // Ana menüdeki "Öğretici" düğmesi haritayı açar
+        function openTutorial() { openTutorialMap(); }
+
+        // GEÇMİŞ MAÇLAR YÖNETİMİ
+        function handleHistoryClick() {
+            if (!currentUser) {
+                openModalWithCloseButton("Buna erişmek için önce Hesap oluşturun veya giriş yapın!");
+            } else {
+                renderMatchHistoryScreen();
+                showScreen('screen-history');
+            }
+        }
+
+        function saveCompletedMatchToStorage(resultTitle, detailText) {
+            if (!currentUser) return;
+            const storageKey = `chess_matches_${currentUser}`;
+            let userMatches = [];
+            try {
+                userMatches = JSON.parse(storeGet(storageKey)) || [];
+            } catch(e) { userMatches = []; }
+
+            const newMatchRecord = {
+                date: new Date().toLocaleDateString('tr-TR') + ' ' + new Date().toLocaleTimeString('tr-TR', {hour: '2-digit', minute:'2-digit'}),
+                title: resultTitle,
+                details: detailText + (onlineMode ? ' (Çevrimiçi)' : ''),
+                difficulty: selectedDifficulty,
+                startFen: matchStartFen,
+                playerColor: playerColor,
+                resultType: matchResultType,
+                matTuru: matTuruText,
+                history: matchHistoryList
+            };
+
+            userMatches.unshift(newMatchRecord);
+            storeSet(storageKey, JSON.stringify(userMatches));
+        }
+
+        function renderMatchHistoryScreen() {
+            const container = document.getElementById('history-list-container');
+            document.getElementById('history-user-info').innerText = `Aktif Hesap: ${currentUser}`;
+            if (!container) return;
+            container.innerHTML = '';
+
+            const storageKey = `chess_matches_${currentUser}`;
+            let userMatches = [];
+            try {
+                userMatches = JSON.parse(storeGet(storageKey)) || [];
+            } catch(e) { userMatches = []; }
+
+            if (userMatches.length === 0) {
+                container.innerHTML = `<div class="text-xs text-emerald-200 text-center py-6 italic">Bu hesapta henüz kayıtlı maç bulunmuyor.</div>`;
+                return;
+            }
+
+            userMatches.forEach((match, index) => {
+                const item = document.createElement('div');
+                item.className = "bg-emerald-900 border border-emerald-600 rounded-xl p-3 flex flex-col space-y-1 shadow";
+                item.innerHTML = `
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="font-bold text-yellow-300">${escapeHtml(match.title)}</span>
+                        <span class="text-[10px] text-emerald-300">${escapeHtml(match.date)}</span>
+                    </div>
+                    <div class="text-[11px] text-emerald-100">${escapeHtml(match.details)}</div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function exitApplication() {
+            // Android (APK) ve Windows (exe) sürümlerinde uygulama doğrudan kapanır
+            try {
+                if (window.AndroidApp && window.AndroidApp.exit) { window.AndroidApp.exit(); return; }
+                if (window.desktopApp && window.desktopApp.quit) { window.desktopApp.quit(); return; }
+            } catch (e) {}
+            window.close();
+            setTimeout(() => openModalWithCloseButton((window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches) ? 'Uygulamayı kapatmak için cihazının geri hareketini veya ana ekran tuşunu kullan.' : 'Tarayıcı sekmeyi otomatik kapatamadı. Oyundan çıkmak için sekmeyi kapatabilirsiniz.'), 300);
+        }
+
+        function openUsernameSettingsModal() {
+            const body = `
+                <label class="text-xs text-emerald-100 font-bold">Yeni Kullanıcı İsmi:</label>
+                <input type="text" id="new-username-input" value="${escapeHtml(currentUser)}" maxlength="20" class="w-full px-3 py-2 bg-emerald-900 border border-emerald-500 rounded-xl text-white text-xs focus:outline-none">
+                <button onclick="saveNewUsername()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 font-bold rounded-xl text-xs text-white border border-emerald-400 mt-2">Kaydet</button>
+            `;
+            document.getElementById('dynamic-modal-title').innerText = "Kullanıcı İsmi Ayarla";
+            document.getElementById('dynamic-modal-body').innerHTML = body;
+            document.getElementById('dynamic-prompt-modal').classList.remove('hidden');
+        }
+
+        function saveNewUsername() {
+            const val = document.getElementById('new-username-input').value.trim();
+            if (!val) {
+                openModalWithCloseButton('Lütfen geçerli bir isim yazın.');
+                return;
+            }
+            closeDynamicModal();
+            switchAccount(val);
+        }
+
+        function openAccountCreationModal() {
+            const body = `
+                <div class="space-y-2">
+                    <label class="text-[11px] text-emerald-100 font-bold">Kullanıcı Adı:</label>
+                    <input type="text" id="reg-username" maxlength="20" placeholder="Kullanıcı adınız" class="w-full px-3 py-2 bg-emerald-900 border border-emerald-500 rounded-xl text-white text-xs focus:outline-none">
+                    
+                    <p class="text-[10px] text-emerald-200">Hesap bu tarayıcıda yerel olarak saklanır; e-posta veya şifre gerekmez.</p>
+                    
+                    <button onclick="submitAccountCreation()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 font-bold rounded-xl text-xs text-white border border-emerald-400 mt-2">Hesabı Oluştur</button>
+                </div>
+            `;
+            document.getElementById('dynamic-modal-title').innerText = "Hesap Oluştur";
+            document.getElementById('dynamic-modal-body').innerHTML = body;
+            document.getElementById('dynamic-prompt-modal').classList.remove('hidden');
+        }
+
+        function submitAccountCreation() {
+            const uname = document.getElementById('reg-username').value.trim();
+            if (!uname) {
+                openModalWithCloseButton('Lütfen kullanıcı adı girin.');
+                return;
+            }
+            closeDynamicModal();
+            switchAccount(uname);
+        }
+
+        function closeDynamicModal() {
+            if (acctPending && !acctPending.sent) {   // giriş isteği onaylanmadan kapatıldı: reddet
+                try { acctPending.conn.send({ t: 'no' }); } catch (e) {}
+                acctPending = null;
+            }
+            if (loginPeer) loginStop();
+            document.getElementById('dynamic-prompt-modal').classList.add('hidden');
+        }
+
+        function selectDifficulty(diff) {
+            selectedDifficulty = diff;
+            saveUserSettings();
+            const diffLabels = { easy: '🌱 Kolay', medium: '⚔️ Normal', hard: '🏆 Zor' };
+            document.getElementById('selected-diff-badge').innerText = 'Zorluk: ' + diffLabels[diff];
+            document.getElementById('custom-diff-badge').innerText = 'Zorluk: ' + diffLabels[diff];
+            showScreen(diffReturnScreen);
+            diffReturnScreen = 'screen-single-menu';
+        }
+
+        function exitGameToMenu() {
+            clearTimeout(aiTimer);
+            onlineCleanup();
+            showScreen('screen-main-menu');
+        }
+
+        function startChessGame(customFen, customPlayerColor) {
+            eloApplied = false;
+            clearTimeout(aiTimer);
+            matchStartFen = (typeof customFen === 'string') ? customFen : null;
+            chessGame = matchStartFen ? new Chess(matchStartFen) : new Chess();
+            playerColor = (customPlayerColor === 'w' || customPlayerColor === 'b') ? customPlayerColor : (Math.random() < 0.5 ? 'w' : 'b');
+            matchHistoryList = [];
+            positionHistoryCount = {};
+            selectedSquare = null;
+            possibleMoves = [];
+            
+            document.getElementById('my-color-text').innerText = (playerColor === 'w') ? 'Beyaz' : 'Siyah';
+            showScreen('screen-game');
+            renderGameBoard();
+            recordCurrentPosition();
+
+            const resignBtn = document.getElementById('btn-resign');
+            if (resignBtn) { resignBtn.classList.toggle('hidden', !onlineMode); resignBtn.innerText = 'Teslim Ol'; }
+            const leaveBtn = document.getElementById('btn-leave-game');
+            if (leaveBtn) leaveBtn.innerText = 'Menüye Dön';
+
+            if (onlineMode) {
+                updateGameStatusText();
+            } else if (playerColor === 'b') {
+                document.getElementById('ai-status').innerText = thinkingText();
+                scheduleAi(500);
+            } else {
+                document.getElementById('ai-status').innerText = 'Sıra sizde';
+            }
+        }
+
+        function recordCurrentPosition() {
+            const fenKey = chessGame.fen().split(' ').slice(0, 3).join(' ');
+            positionHistoryCount[fenKey] = (positionHistoryCount[fenKey] || 0) + 1;
+        }
+
+        function renderGameBoard() {
+            const grid = document.getElementById('chessboard-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            const board = chessGame.board();
+            const isWhiteBottom = (playerColor === 'w');
+
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const actualRow = isWhiteBottom ? r : 7 - r;
+                    const actualCol = isWhiteBottom ? c : 7 - c;
+
+                    const squareDiv = document.createElement('div');
+                    const fileChar = String.fromCharCode(97 + actualCol);
+                    const rankNum = 8 - actualRow;
+                    const squareName = fileChar + rankNum;
+                    
+                    const isDark = (actualRow + actualCol) % 2 === 1;
+                    let bgColor = isDark ? 'board-square-dark' : 'board-square-light';
+
+                    if (selectedSquare === squareName) bgColor = 'bg-yellow-500';
+                    if (possibleMoves.includes(squareName)) {
+                        bgColor = isDark ? 'sq-hl-dark ring-2 ring-yellow-400' : 'sq-hl-light ring-2 ring-yellow-500';
+                    }
+
+                    squareDiv.className = `w-full h-full flex items-center justify-center cursor-pointer transition-colors relative ${bgColor}`;
+                    
+                    const showRankLabel = (isWhiteBottom && actualCol === 0) || (!isWhiteBottom && actualCol === 7);
+                    const showFileLabel = (isWhiteBottom && actualRow === 7) || (!isWhiteBottom && actualRow === 0);
+
+                    if (showRankLabel) {
+                        const rankSpan = document.createElement('span');
+                        rankSpan.className = `absolute top-0.5 left-1 text-[9px] font-bold pointer-events-none select-none ${isDark ? 'text-[#ebecd0]/80' : 'text-[#739552]'}`;
+                        rankSpan.innerText = rankNum;
+                        squareDiv.appendChild(rankSpan);
+                    }
+
+                    if (showFileLabel) {
+                        const fileSpan = document.createElement('span');
+                        fileSpan.className = `absolute bottom-0.5 right-1 text-[9px] font-bold pointer-events-none select-none uppercase ${isDark ? 'text-[#ebecd0]/80' : 'text-[#739552]'}`;
+                        fileSpan.innerText = fileChar;
+                        squareDiv.appendChild(fileSpan);
+                    }
+
+                    const piece = board[actualRow][actualCol];
+                    if (piece) {
+                        const pieceKey = piece.color === 'w' ? piece.type.toUpperCase() : piece.type.toLowerCase();
+                        squareDiv.innerHTML += pieceSvgs[pieceKey] || '';
+                    }
+
+                    squareDiv.dataset.sq = squareName;
+                    squareDiv.addEventListener('click', () => { if (suppressNextClick) return; handleSquareClick(squareName); });
+                    grid.appendChild(squareDiv);
+                }
+            }
+            updateGameStatusText();
+        }
+
+        function handleSquareClick(square) {
+            if (chessGame.game_over() || onlineEnded) return;
+            if (chessGame.turn() !== playerColor) return;
+
+            const piece = chessGame.get(square);
+
+            if (selectedSquare === null) {
+                if (piece && piece.color === playerColor) {
+                    selectedSquare = square;
+                    const moves = chessGame.moves({ square: square, verbose: true });
+                    possibleMoves = moves.map(m => m.to);
+                    renderGameBoard();
+                }
+            } else {
+                if (selectedSquare === square) {
+                    selectedSquare = null;
+                    possibleMoves = [];
+                    renderGameBoard();
+                    return;
+                }
+
+                const movingPiece = chessGame.get(selectedSquare);
+                const promotionTargetRow = (playerColor === 'w') ? '8' : '1';
+                const isPromotionMove = movingPiece && movingPiece.type === 'p' && square[1] === promotionTargetRow;
+
+                if (isPromotionMove) {
+                    const legalMoves = chessGame.moves({ square: selectedSquare, verbose: true });
+                    const isLegal = legalMoves.some(m => m.to === square);
+                    if (isLegal) {
+                        pendingPromotionMove = { from: selectedSquare, to: square };
+                        document.getElementById('promotion-modal').classList.remove('hidden');
+                        return;
+                    }
+                }
+
+                const moveResult = chessGame.move({ from: selectedSquare, to: square, promotion: 'q' });
+
+                if (moveResult) {
+                    matchHistoryList.push({
+                        move: moveResult, fen: chessGame.fen(), color: moveResult.color,
+                        piece: moveResult.piece, to: moveResult.to, captured: moveResult.captured
+                    });
+                    recordCurrentPosition();
+                playMoveSound(moveResult);
+
+                    selectedSquare = null;
+                    possibleMoves = [];
+                    renderGameBoard();
+
+                    afterPlayerMove(moveResult);
+                } else {
+                    if (piece && piece.color === playerColor) {
+                        selectedSquare = square;
+                        const moves = chessGame.moves({ square: square, verbose: true });
+                        possibleMoves = moves.map(m => m.to);
+                        renderGameBoard();
+                    } else {
+                        selectedSquare = null;
+                        possibleMoves = [];
+                        renderGameBoard();
+                    }
+                }
+            }
+        }
+
+        function selectPromotionPiece(pieceType) {
+            document.getElementById('promotion-modal').classList.add('hidden');
+            if (onlineEnded) { pendingPromotionMove = null; return; }
+            if (!pendingPromotionMove) return;
+
+            const moveResult = chessGame.move({
+                from: pendingPromotionMove.from, to: pendingPromotionMove.to, promotion: pieceType
+            });
+
+            if (moveResult) {
+                matchHistoryList.push({
+                    move: moveResult, fen: chessGame.fen(), color: moveResult.color,
+                    piece: moveResult.piece, to: moveResult.to, captured: moveResult.captured
+                });
+                recordCurrentPosition();
+                playMoveSound(moveResult);
+            }
+
+            pendingPromotionMove = null;
+            selectedSquare = null;
+            possibleMoves = [];
+            renderGameBoard();
+
+            if (moveResult) afterPlayerMove(moveResult);
+        }
+
+        function aiMove() {
+            if (chessGame.game_over()) return;
+            const aiColor = (playerColor === 'w') ? 'b' : 'w';
+            if (chessGame.turn() !== aiColor) return;
+
+            const moves = chessGame.moves({ verbose: true });
+            if (moves.length === 0) return;
+
+            let chosenMove = null;
+            if (selectedDifficulty === 'easy') {
+                chosenMove = moves[Math.floor(Math.random() * moves.length)];
+            } else if (selectedDifficulty === 'medium') {
+                chosenMove = minimaxRoot(moves.length > 120 ? 1 : 2, chessGame, aiColor === 'w');
+            } else {
+                chosenMove = minimaxRoot(moves.length > 40 ? 2 : 3, chessGame, aiColor === 'w');
+            }
+
+            if (!chosenMove) chosenMove = moves[Math.floor(Math.random() * moves.length)];
+
+            const moveRes = chessGame.move(chosenMove);
+            if (moveRes) {
+                matchHistoryList.push({
+                    move: moveRes, fen: chessGame.fen(), color: moveRes.color,
+                    piece: moveRes.piece, to: moveRes.to, captured: moveRes.captured
+                });
+                recordCurrentPosition();
+                playMoveSound(moveRes);
+            }
+
+            renderGameBoard();
+            checkGameOverConditions();
+            if (!chessGame.game_over()) {
+                document.getElementById('ai-status').innerText = 'Sıra sizde';
+            }
+        }
+
+        function minimaxRoot(depth, game, isMaximizing) {
+            const newGameMoves = orderMoves(game.moves({ verbose: true }));
+            let bestVal = isMaximizing ? -99999 : 99999;
+            let bestMove = null;
+            newGameMoves.sort(() => Math.random() - 0.5);
+
+            for (let i = 0; i < newGameMoves.length; i++) {
+                const move = newGameMoves[i];
+                game.move(move);
+                const value = minimax(depth - 1, game, -100000, 100000, !isMaximizing);
+                game.undo();
+                if (isMaximizing && value > bestVal) { bestVal = value; bestMove = move; }
+                else if (!isMaximizing && value < bestVal) { bestVal = value; bestMove = move; }
+            }
+            return bestMove;
+        }
+
+        function minimax(depth, game, alpha, beta, isMaximizing) {
+            if (depth === 0) return evaluateBoard(game.board());
+            const newGameMoves = orderMoves(game.moves({ verbose: true }));
+
+            if (isMaximizing) {
+                let maxEval = -99999;
+                for (let i = 0; i < newGameMoves.length; i++) {
+                    game.move(newGameMoves[i]);
+                    const evaluation = minimax(depth - 1, game, alpha, beta, false);
+                    game.undo();
+                    maxEval = Math.max(maxEval, evaluation);
+                    alpha = Math.max(alpha, evaluation);
+                    if (beta <= alpha) break;
+                }
+                return maxEval;
+            } else {
+                let minEval = 99999;
+                for (let i = 0; i < newGameMoves.length; i++) {
+                    game.move(newGameMoves[i]);
+                    const evaluation = minimax(depth - 1, game, alpha, beta, true);
+                    game.undo();
+                    minEval = Math.min(minEval, evaluation);
+                    beta = Math.min(beta, evaluation);
+                    if (beta <= alpha) break;
+                }
+                return minEval;
+            }
+        }
+
+        function evaluateBoard(board) {
+            let totalEvaluation = 0;
+            const values = { p: 10, n: 30, b: 30, r: 50, q: 90, k: 900 };
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const piece = board[r][c];
+                    if (piece) {
+                        let val = values[piece.type];
+                        totalEvaluation += piece.color === 'w' ? val : -val;
+                    }
+                }
+            }
+            return totalEvaluation;
+        }
+
+        // --- Mat türü tespiti: gerçek son konuma bakar ---
+        function mpAt(b, f, r) { return (f >= 0 && f < 8 && r >= 0 && r < 8) ? b[7 - r][f] : null; }
+
+        function mpAttackers(b, f, r, byColor) {
+            const res = [];
+            [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]].forEach(d => {
+                const p = mpAt(b, f + d[0], r + d[1]);
+                if (p && p.color === byColor && p.type === 'n') res.push({ f: f + d[0], r: r + d[1], type: 'n' });
+            });
+            for (let df = -1; df <= 1; df++) {
+                for (let dr = -1; dr <= 1; dr++) {
+                    if (!df && !dr) continue;
+                    const p = mpAt(b, f + df, r + dr);
+                    if (p && p.color === byColor && p.type === 'k') res.push({ f: f + df, r: r + dr, type: 'k' });
+                }
+            }
+            const pr = (byColor === 'w') ? r - 1 : r + 1;
+            [-1, 1].forEach(df => {
+                const p = mpAt(b, f + df, pr);
+                if (p && p.color === byColor && p.type === 'p') res.push({ f: f + df, r: pr, type: 'p' });
+            });
+            [[1, 0, 'r'], [-1, 0, 'r'], [0, 1, 'r'], [0, -1, 'r'], [1, 1, 'b'], [1, -1, 'b'], [-1, 1, 'b'], [-1, -1, 'b']].forEach(d => {
+                let ff = f + d[0], rr = r + d[1];
+                while (ff >= 0 && ff < 8 && rr >= 0 && rr < 8) {
+                    const p = mpAt(b, ff, rr);
+                    if (p) {
+                        if (p.color === byColor && (p.type === 'q' || p.type === d[2])) res.push({ f: ff, r: rr, type: p.type });
+                        break;
+                    }
+                    ff += d[0]; rr += d[1];
+                }
+            });
+            return res;
+        }
+
+        function detectCheckmateType() {
+            if (matchHistoryList.length === 0) return 'Klasik Mat';
+            const lastItem = matchHistoryList[matchHistoryList.length - 1];
+            const mv = lastItem.move || {};
+            const plies = matchHistoryList.length;
+            const matedColor = chessGame.turn();
+            const winner = (matedColor === 'w') ? 'b' : 'w';
+            const b = chessGame.board();
+            let kf = -1, kr = -1;
+            for (let r = 0; r < 8; r++) {
+                for (let f = 0; f < 8; f++) {
+                    const p = mpAt(b, f, r);
+                    if (p && p.type === 'k' && p.color === matedColor) { kf = f; kr = r; }
+                }
+            }
+            if (kf < 0) return 'Klasik Mat';
+            const sqName = (f, r) => String.fromCharCode(97 + f) + (r + 1);
+            const checkers = mpAttackers(b, kf, kr, winner);
+            if (checkers.length === 0) return 'Klasik Mat';
+            const one = (checkers.length === 1) ? checkers[0] : null;
+            const standard = !matchStartFen;
+
+            // Aptal Matı: siyah, 2. hamlesinde h4'teki vezirle mat eder
+            if (standard && plies === 4 && winner === 'b' && lastItem.piece === 'q' && lastItem.to === 'h4') return 'Aptal Matı';
+
+            // Çoban Matı: f7 / f2 karesinde, fil veya atla korunan vezir matı
+            if (standard && plies <= 24 && one && one.type === 'q' && lastItem.piece === 'q') {
+                const target = (winner === 'w') ? 'f7' : 'f2';
+                const kingHome = (winner === 'w') ? 'e8' : 'e1';
+                if (sqName(one.f, one.r) === target && sqName(kf, kr) === kingHome &&
+                    mpAttackers(b, one.f, one.r, winner).some(a => a.type === 'b' || a.type === 'n')) return 'Çoban Matı';
+            }
+
+            // Boğmaca Matı: at mat verir, şahın etrafı kendi taşlarıyla dolu
+            if (one && one.type === 'n') {
+                let smothered = true;
+                for (let df = -1; df <= 1; df++) {
+                    for (let dr = -1; dr <= 1; dr++) {
+                        if (!df && !dr) continue;
+                        const p = mpAt(b, kf + df, kr + dr);
+                        if (kf + df < 0 || kf + df > 7 || kr + dr < 0 || kr + dr > 7) continue;
+                        if (!p || p.color !== matedColor) smothered = false;
+                    }
+                }
+                if (smothered) return 'Boğmaca Matı';
+            }
+
+            // Arap Matı: köşedeki şaha bitişik kale, kaleyi koruyan at
+            if (one && one.type === 'r' && (kf === 0 || kf === 7) && (kr === 0 || kr === 7) &&
+                Math.abs(one.f - kf) + Math.abs(one.r - kr) === 1 &&
+                mpAttackers(b, one.f, one.r, winner).some(a => a.type === 'n')) return 'Arap Matı';
+
+            // Merdiven Matı: iki ağır taş (kale/vezir) yan yana sıralarda veya dosyalarda
+            if (one && (one.type === 'r' || one.type === 'q')) {
+                const heavy = (f, r) => {
+                    const p = mpAt(b, f, r);
+                    return p && p.color === winner && (p.type === 'r' || p.type === 'q') && !(f === one.f && r === one.r);
+                };
+                if ((kr === 0 || kr === 7) && one.r === kr) {
+                    const ar = (kr === 0) ? 1 : 6;
+                    for (let f = 0; f < 8; f++) if (heavy(f, ar)) return 'Merdiven Matı';
+                }
+                if ((kf === 0 || kf === 7) && one.f === kf) {
+                    const af = (kf === 0) ? 1 : 6;
+                    for (let r = 0; r < 8; r++) if (heavy(af, r)) return 'Merdiven Matı';
+                }
+            }
+
+            // Koridor (arka sıra) Matı: şah kendi taban sırasında, önü kendi taşlarıyla kapalı
+            if (one && (one.type === 'r' || one.type === 'q') && one.r === kr && kr === (matedColor === 'w' ? 0 : 7)) {
+                const fr = (matedColor === 'w') ? 1 : 6;
+                for (let df = -1; df <= 1; df++) {
+                    const p = mpAt(b, kf + df, fr);
+                    if (p && p.color === matedColor) return 'Koridor Matı';
+                }
+            }
+
+            // Şah destekli vezir matı: vezir şaha bitişik, kendi şahı tarafından korunuyor
+            if (one && one.type === 'q' && Math.abs(one.f - kf) <= 1 && Math.abs(one.r - kr) <= 1 &&
+                mpAttackers(b, one.f, one.r, winner).some(a => a.type === 'k')) return 'Şah Destekli Vezir Matı';
+
+            if (checkers.length >= 2) return 'Çifte Şah Matı';
+            const castled = /[kq]/.test(mv.flags || '');
+            const toF = lastItem.to.charCodeAt(0) - 97, toR = parseInt(lastItem.to[1], 10) - 1;
+            if (!castled && (one.f !== toF || one.r !== toR)) return 'Keşif Matı';
+            if (mv.promotion) return 'Terfi Matı';
+            return ({ q: 'Vezir Matı', r: 'Kale Matı', b: 'Fil Matı', n: 'At Matı', p: 'Piyon Matı' })[one.type] || 'Klasik Mat';
+        }
+
+        function checkGameOverConditions() {
+            const currentFenKey = chessGame.fen().split(' ').slice(0, 3).join(' ');
+            if (positionHistoryCount[currentFenKey] >= 3) {
+                matchResultType = 'draw';
+                matTuruText = 'üç kez konum tekrarı';
+                saveCompletedMatchToStorage("Berabere", "Aynı konum üç kez tekrarlandı.");
+                triggerGameOverModal("Berabere", "Aynı konum üç kez tekrarlandığı için oyun berabere bitti.");
+                return true;
+            }
+
+            if (chessGame.in_checkmate()) {
+                const winnerColor = chessGame.turn() === 'w' ? 'b' : 'w';
+                matTuruText = detectCheckmateType();
+                if (winnerColor === playerColor) {
+                    matchResultType = 'win';
+                    saveCompletedMatchToStorage("Galibiyet", `${matTuruText} ile zafer!`);
+                    triggerGameOverModal("Kazandın", `Tebrikler, ${matTuruText} ile harika bir galibiyet!`);
+                } else {
+                    matchResultType = 'lose';
+                    saveCompletedMatchToStorage("Mağlubiyet", `${oppNameCap()} ${matTuruText} ile kazandı.`);
+                    triggerGameOverModal("Kaybettin", `Üzülme, ${oppName()} ${matTuruText} ile maçı kazandı.`);
+                }
+                return true;
+            } else if (chessGame.in_draw() || chessGame.in_stalemate()) {
+                matchResultType = 'draw';
+                matTuruText = chessGame.in_stalemate() ? 'pat' : chessGame.insufficient_material() ? 'yetersiz materyal' : '50 hamle kuralı';
+                saveCompletedMatchToStorage("Berabere", "Oyun beraberlikle sonuçlandı.");
+                triggerGameOverModal("Berabere", "Oyun beraberlikle sonuçlandı.");
+                return true;
+            }
+            return false;
+        }
+
+        function updateGameStatusText() {
+            const statusEl = document.getElementById('game-status');
+            const turnInfoEl = document.getElementById('ai-status');
+            const isMyTurn = (chessGame.turn() === playerColor);
+
+            if (chessGame.game_over()) {
+                statusEl.innerText = 'Oyun bitti';
+                if (turnInfoEl) turnInfoEl.innerText = '';
+                return;
+            }
+
+            if (chessGame.in_check()) {
+                statusEl.innerText = isMyTurn ? 'Şah! Şahınızı korumanız gerekiyor.' : 'Şah çektiniz!';
+            } else {
+                statusEl.innerText = isMyTurn ? 'Sıra sizde' : thinkingText();
+            }
+            if (turnInfoEl) {
+                turnInfoEl.innerText = isMyTurn ? 'Sıra sizde' : thinkingText();
+            }
+        }
+
+        function triggerGameOverModal(titleText, descText, noStreak) {
+            const stEl = document.getElementById('game-over-streak');
+            const firstToday = !noStreak && markStreak();
+            stEl.innerText = noStreak ? '' : (firstToday ? '🔥 Günlük serin ' + streakNow() + ' gün oldu!' : '🔥 Günlük seri: ' + streakNow() + ' gün (bugünlük tamam)');
+            setTimeout(() => playSound(matchResultType), 450);
+            const eloEl = document.getElementById('game-over-elo');
+            const againBtn = document.getElementById('btn-play-again');
+            if (againBtn) {
+                againBtn.disabled = false;
+                againBtn.classList.remove('opacity-60');
+                againBtn.innerText = onlineMode ? 'Rövanş (renkler değişir)' : 'Yeniden Oyna';
+                againBtn.classList.toggle('hidden', !!onlineMode && !(onlineConn && onlineConn.open));
+            }
+            const resignBtnEl = document.getElementById('btn-resign');
+            if (resignBtnEl) resignBtnEl.classList.add('hidden');
+            if (onlineMode) {
+                onlineEnded = true;
+                eloEl.innerText = 'Çevrimiçi maçlarda ELO değişmez.';
+                eloEl.className = 'text-xs text-emerald-200';
+            } else if (matchStartFen) {
+                eloEl.innerText = 'Özel maçlarda ELO değişmez.';
+                eloEl.className = 'text-xs text-emerald-200';
+            } else {
+                if (!eloApplied) { eloApplied = true; window.__lastElo = applyEloResult(matchResultType); }
+                const r = window.__lastElo;
+                eloEl.innerText = 'ELO: ' + r.before + ' → ' + r.after + ' (' + (r.delta > 0 ? '+' : '') + r.delta + ')';
+                eloEl.className = 'text-sm font-bold ' + (r.delta > 0 ? 'text-green-300' : (r.delta < 0 ? 'text-red-300' : 'text-emerald-100'));
+            }
+            document.getElementById('game-over-title').innerText = titleText;
+            document.getElementById('game-over-desc').innerText = descText;
+            document.getElementById('game-over-modal').classList.remove('hidden');
+            if (onlineMode) onlineRematchLabel();
+        }
+
+        // Aynı zorlukta yeni maç: renkler rastgele (özel maçsa aynı başlangıç konumu)
+        function playAgain() {
+            if (onlineMode) { onlineRequestRematch(); return; }
+            document.getElementById('game-over-modal').classList.add('hidden');
+            startChessGame(matchStartFen || undefined);
+        }
+
+        function closeGameOverModalAndMenu() {
+            document.getElementById('game-over-modal').classList.add('hidden');
+            exitGameToMenu();
+        }
+
+        // ====================================================================
+        // ÇEVRİMİÇİ İKİ KİŞİLİK OYUN (PeerJS / WebRTC, oda koduyla)
+        // Hamleler iki cihaz arasında doğrudan gider; sunucu yalnızca eşleştirir.
+        // ====================================================================
+        const ONLINE_PREFIX = 'aisatranc-';
+        const ONLINE_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        // Doğrudan bağlantıyı engelleyen ağlar için buraya bir TURN sunucusu eklenebilir:
+        // { urls: 'turn:sunucu.adresi:3478', username: '...', credential: '...' }
+        const ONLINE_ICE = [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:global.stun.twilio.com:3478' }
+        ];
+        function onlinePeerOptions() { return { debug: 0, config: { iceServers: ONLINE_ICE } }; }
+
+        function thinkingText() { return onlineMode ? 'Rakibin sırası...' : 'Yapay zeka düşünüyor...'; }
+        function oppName() { return onlineMode ? (onlineOppName || 'Rakip') : 'yapay zeka'; }
+        function oppNameCap() { const n = oppName(); return n.charAt(0).toLocaleUpperCase('tr-TR') + n.slice(1); }
+        function cleanName(n) { return String(n == null ? '' : n).replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 20) || 'Rakip'; }
+
+        function setOnlineStatus(msg, isErr) {
+            const el = document.getElementById('online-status');
+            if (!el) return;
+            el.innerText = msg || '';
+            el.className = 'text-xs min-h-[1.25rem] ' + (isErr ? 'text-red-300 font-semibold' : 'text-emerald-100');
+        }
+
+        function setOnlineBusy(b) {
+            ['btn-online-create', 'btn-online-join'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.disabled = b;
+                el.classList.toggle('opacity-50', b);
+            });
+        }
+
+        function onlineSetHostColor(c) {
+            onlineHostPref = c;
+            [['random', 'online-col-random'], ['w', 'online-col-w'], ['b', 'online-col-b']].forEach(([k, id]) => {
+                const el = document.getElementById(id);
+                if (el) el.className = 'py-2 rounded-lg text-xs font-bold border transition ' + (k === c ? 'bg-amber-600 border-amber-400 text-white' : 'bg-emerald-800 border-emerald-600 text-emerald-100 hover:bg-emerald-700');
+            });
+        }
+
+        function renderOnlineLobby() {
+            const has = !!currentUser;
+            document.getElementById('online-need-account').classList.toggle('hidden', has);
+            document.getElementById('online-actions').classList.toggle('hidden', !has);
+            document.getElementById('online-me-name').innerText = currentUser || '';
+            document.getElementById('online-room-box').classList.add('hidden');
+            onlineSetHostColor(onlineHostPref);
+            setOnlineBusy(false);
+            setOnlineStatus('');
+        }
+
+        function openOnlineLobby() {
+            onlineCleanup();
+            document.getElementById('online-code-input').value = '';
+            renderOnlineLobby();
+            showScreen('screen-online');
+        }
+
+        function onlineBack() {
+            onlineCleanup();
+            showScreen('screen-play-menu');
+        }
+
+        // Bağlantıyı ve oyun durumunu temizler; maç başlamışsa rakibe "ayrıldım" bilgisi gider
+        function onlineCleanup() {
+            clearTimeout(onlineTimer); onlineTimer = null;
+            clearInterval(onlinePingTimer); onlinePingTimer = null;
+            const conn = onlineConn, peer = onlinePeer, wasStarted = onlineStarted;
+            onlineConn = null; onlinePeer = null;
+            onlineMode = false; onlineStarted = false; onlineEnded = false; onlineRole = null;
+            fInviteTo = null;
+            onlineRoomCode = ''; onlineOppName = ''; onlineRematch = { me: false, opp: false };
+            pendingPromotionMove = null;
+            const pm = document.getElementById('promotion-modal');
+            if (pm) pm.classList.add('hidden');
+            if (conn || peer) {
+                try { if (conn && conn.open && wasStarted) conn.send({ t: 'leave' }); } catch (e) {}
+                setTimeout(() => {
+                    try { if (conn) conn.close(); } catch (e) {}
+                    try { if (peer) peer.destroy(); } catch (e) {}
+                }, 250);
+            }
+        }
+
+        // Eşleşme kurulmadan önce oluşan hatalar: lobiye dön ve mesajı göster
+        function onlineFail(msg) {
+            onlineCleanup();
+            renderOnlineLobby();
+            setOnlineStatus(msg, true);
+            showScreen('screen-online');
+        }
+
+        function onlineSend(obj) {
+            try { if (onlineConn && onlineConn.open) { onlineConn.send(obj); return true; } } catch (e) {}
+            return false;
+        }
+
+        // Bazı barındırma sayfaları dış sunucuya bağlanmayı engeller: bunu internet sorunu gibi gösterme
+        let onlineBlocked = false;
+        document.addEventListener('securitypolicyviolation', e => {
+            if (!/peerjs/.test(e.blockedURI || '')) return;
+            onlineBlocked = true;
+            if (onlinePeer && !onlineStarted) onlineFail(onlineErrMsg(null));
+        });
+
+        function onlineErrMsg(err) {
+            if (onlineBlocked) return 'Bu sayfa çevrimiçi bağlantıya izin vermiyor. İki kişilik modu oyunun kendi sitesinden aç.';
+            const t = err && err.type;
+            if (t === 'peer-unavailable') return 'Bu kodla açık bir oda bulunamadı. Kodu kontrol et.';
+            if (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed') return 'Oyun sunucusuna ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.';
+            if (t === 'browser-incompatible') return 'Bu tarayıcı çevrimiçi oyunu desteklemiyor.';
+            if (t === 'webrtc') return 'Bağlantı kurulamadı. Ağın doğrudan bağlantıyı engelliyor olabilir.';
+            return 'Bağlantı hatası' + (t ? ' (' + t + ')' : '') + '. Tekrar dene.';
+        }
+
+        function onlineReady() {
+            if (!currentUser) { renderOnlineLobby(); return false; }
+            if (typeof Peer === 'undefined') {
+                setOnlineStatus('Çevrimiçi bağlantı modülü yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.', true);
+                return false;
+            }
+            return true;
+        }
+
+        function genRoomCode() {
+            const buf = new Uint32Array(6);
+            try { crypto.getRandomValues(buf); } catch (e) { for (let i = 0; i < 6; i++) buf[i] = Math.floor(Math.random() * 4294967296); }
+            let s = '';
+            for (let i = 0; i < 6; i++) s += ONLINE_CODE_CHARS[buf[i] % ONLINE_CODE_CHARS.length];
+            return s;
+        }
+
+        // --- Oda kuran taraf (ev sahibi) ---
+        function onlineCreateRoom() {
+            if (!onlineReady()) return;
+            onlineCleanup();
+            onlineRole = 'host';
+            setOnlineBusy(true);
+            setOnlineStatus('Oda hazırlanıyor...');
+            onlineOpenHostPeer(0);
+        }
+
+        function onlineOpenHostPeer(attempt) {
+            const code = genRoomCode();
+            let peer;
+            try { peer = new Peer(ONLINE_PREFIX + code, onlinePeerOptions()); }
+            catch (e) { onlineFail('Bağlantı başlatılamadı.'); return; }
+            onlinePeer = peer;
+            clearTimeout(onlineTimer);
+            onlineTimer = setTimeout(() => {
+                if (onlinePeer === peer && !onlineRoomCode) onlineFail('Oyun sunucusuna ulaşılamadı. Biraz sonra tekrar dene.');
+            }, 12000);
+
+            peer.on('open', () => {
+                if (onlinePeer !== peer) return;
+                clearTimeout(onlineTimer);
+                onlineRoomCode = code;
+                document.getElementById('online-room-code').innerText = code;
+                document.getElementById('online-room-box').classList.remove('hidden');
+                setOnlineStatus('Rakip bekleniyor... Kodu arkadaşına gönder.');
+                friendInviteReady();
+            });
+            peer.on('connection', conn => {
+                if (onlinePeer !== peer) { try { conn.close(); } catch (e) {} return; }
+                if (onlineConn) {   // oda dolu
+                    conn.on('open', () => {
+                        try { conn.send({ t: 'full' }); } catch (e) {}
+                        setTimeout(() => { try { conn.close(); } catch (e) {} }, 250);
+                    });
+                    return;
+                }
+                onlineSetupConn(conn);
+            });
+            peer.on('error', err => {
+                if (onlinePeer !== peer) return;
+                if (err && err.type === 'unavailable-id' && attempt < 4) {   // kod başkasında kullanılıyor: yenisini dene
+                    onlinePeer = null;
+                    try { peer.destroy(); } catch (e) {}
+                    onlineOpenHostPeer(attempt + 1);
+                    return;
+                }
+                if (onlineStarted) return;   // maç sırasında sinyal sunucusu hataları oyunu etkilemez
+                onlineFail(onlineErrMsg(err));
+            });
+            peer.on('disconnected', () => {
+                if (onlinePeer !== peer) return;
+                try { if (!peer.destroyed) peer.reconnect(); } catch (e) {}
+            });
+        }
+
+        // --- Koda girip katılan taraf ---
+        function onlineJoinRoom() {
+            if (!onlineReady()) return;
+            const inp = document.getElementById('online-code-input');
+            const code = String(inp.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+            if (code.length !== 6) { setOnlineStatus('6 haneli oda kodunu yaz.', true); return; }
+            onlineCleanup();
+            onlineRole = 'guest';
+            setOnlineBusy(true);
+            setOnlineStatus('Odaya bağlanılıyor...');
+            let peer;
+            try { peer = new Peer(onlinePeerOptions()); }
+            catch (e) { onlineFail('Bağlantı başlatılamadı.'); return; }
+            onlinePeer = peer;
+            onlineTimer = setTimeout(() => {
+                if (onlinePeer === peer && !onlineStarted) onlineFail('Odaya bağlanılamadı. Kodu kontrol et veya tekrar dene.');
+            }, 20000);
+            peer.on('open', () => {
+                if (onlinePeer !== peer) return;
+                let conn;
+                try { conn = peer.connect(ONLINE_PREFIX + code, { reliable: true, serialization: 'json' }); }
+                catch (e) { onlineFail('Odaya bağlanılamadı.'); return; }
+                onlineSetupConn(conn);
+            });
+            peer.on('error', err => {
+                if (onlinePeer !== peer || onlineStarted) return;
+                onlineFail(onlineErrMsg(err));
+            });
+        }
+
+        function onlineSetupConn(conn) {
+            onlineConn = conn;
+            const onOpen = () => {
+                if (conn !== onlineConn) return;
+                onlineLastSeen = Date.now();
+                clearInterval(onlinePingTimer);
+                onlinePingTimer = setInterval(onlinePingTick, 4000);
+                if (onlineRole === 'guest') {
+                    onlineSend({ t: 'hello', name: currentUser, v: 1 });
+                    setOnlineStatus('Bağlandı, maç hazırlanıyor...');
+                } else {
+                    setOnlineStatus('Rakip bağlandı, maç hazırlanıyor...');
+                }
+            };
+            conn.on('open', onOpen);
+            if (conn.open) onOpen();
+            conn.on('data', d => {
+                if (conn !== onlineConn) return;
+                onlineLastSeen = Date.now();
+                onlineData(d);
+            });
+            conn.on('close', () => { if (conn === onlineConn) onlineConnClosed(); });
+            conn.on('error', () => { if (conn === onlineConn) onlineConnClosed(); });
+        }
+
+        function onlinePingTick() {
+            if (!onlineConn) return;
+            if (Date.now() - onlineLastSeen > 30000) { onlineConnClosed(); return; }
+            onlineSend({ t: 'ping' });
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && onlineConn) { onlineLastSeen = Date.now(); onlineSend({ t: 'ping' }); }
+        });
+
+        function onlineConnClosed() {
+            const conn = onlineConn;
+            onlineConn = null;
+            clearInterval(onlinePingTimer); onlinePingTimer = null;
+            try { if (conn) conn.close(); } catch (e) {}
+            if (!onlineStarted) {
+                if (onlineRole === 'host' && onlinePeer && onlineRoomCode) {
+                    setOnlineStatus('Rakip bağlantıyı kesti. Oda hâlâ açık, yeni rakip bekleniyor...');
+                } else {
+                    onlineFail('Bağlantı kesildi. Tekrar dene.');
+                }
+                return;
+            }
+            onlineOpponentLeft('lost');
+        }
+
+        // --- Gelen mesajlar ---
+        function onlineData(d) {
+            if (!d || typeof d !== 'object' || typeof d.t !== 'string') return;
+            switch (d.t) {
+                case 'hello': {
+                    if (onlineRole !== 'host' || onlineStarted) return;
+                    onlineOppName = cleanName(d.name);
+                    const hostColor = onlineHostPref === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : onlineHostPref;
+                    onlineHostColor = hostColor;
+                    onlineSend({ t: 'start', name: currentUser, color: hostColor === 'w' ? 'b' : 'w' });
+                    beginOnlineGame(hostColor);
+                    break;
+                }
+                case 'start':
+                    if (onlineRole !== 'guest' || (onlineStarted && !onlineEnded)) return;
+                    if (d.color !== 'w' && d.color !== 'b') return;
+                    onlineOppName = cleanName(d.name);
+                    beginOnlineGame(d.color);
+                    break;
+                case 'move':
+                    applyRemoteMove(d);
+                    break;
+                case 'resign':
+                    if (onlineStarted && !onlineEnded) endOnlineGame('win', 'Kazandın', oppName() + ' teslim oldu.');
+                    break;
+                case 'rematch':
+                    if (!onlineStarted) return;
+                    onlineRematch.opp = true;
+                    if (onlineEnded) { onlineRematchLabel(); maybeStartRematch(); }
+                    break;
+                case 'leave':
+                    onlineOpponentLeft('leave');
+                    break;
+                case 'full':
+                    if (!onlineStarted) onlineFail('Bu oda dolu.');
+                    break;
+            }
+        }
+
+        function beginOnlineGame(color) {
+            clearTimeout(onlineTimer);
+            onlineMode = true; onlineStarted = true; onlineEnded = false;
+            onlineRematch = { me: false, opp: false };
+            pendingPromotionMove = null;
+            document.getElementById('promotion-modal').classList.add('hidden');
+            document.getElementById('game-over-modal').classList.add('hidden');
+            setOnlineBusy(false);
+            startChessGame(undefined, color);
+            document.getElementById('my-color-text').innerText = (color === 'w' ? 'Beyaz' : 'Siyah') + ' · Rakip: ' + oppName();
+            updateGameStatusText();
+        }
+
+        // Kendi hamlemizden sonra: rakibe gönder, maç bitti mi bak (yapay zeka modunda AI'yı çağır)
+        function afterPlayerMove(mv) {
+            if (onlineMode) {
+                onlineSend({ t: 'move', from: mv.from, to: mv.to, promotion: mv.promotion || null, fen: chessGame.fen() });
+                if (!checkGameOverConditions()) updateGameStatusText();
+                return;
+            }
+            if (!checkGameOverConditions()) {
+                document.getElementById('ai-status').innerText = thinkingText();
+                scheduleAi(400);
+            }
+        }
+
+        // Rakipten gelen hamleyi doğrula ve uygula
+        function applyRemoteMove(m) {
+            if (!onlineMode || onlineEnded || !chessGame || chessGame.game_over()) return;
+            if (chessGame.turn() === playerColor) return;
+            const sq = /^[a-h][1-8]$/;
+            if (!sq.test(m.from) || !sq.test(m.to)) return;
+            const promo = (typeof m.promotion === 'string' && /^[qrbn]$/.test(m.promotion)) ? m.promotion : undefined;
+            const mv = chessGame.move({ from: m.from, to: m.to, promotion: promo });
+            if (!mv) { onlineDesync(); return; }
+            if (typeof m.fen === 'string' && m.fen.split(' ').slice(0, 4).join(' ') !== chessGame.fen().split(' ').slice(0, 4).join(' ')) { onlineDesync(); return; }
+            matchHistoryList.push({ move: mv, fen: chessGame.fen(), color: mv.color, piece: mv.piece, to: mv.to, captured: mv.captured });
+            recordCurrentPosition();
+            playMoveSound(mv);
+            selectedSquare = null;
+            possibleMoves = [];
+            renderGameBoard();
+            checkGameOverConditions();
+        }
+
+        function onlineDesync() {
+            endOnlineGame('draw', 'Senkron hatası', 'İki cihazdaki oyun uyuşmadı. Maç sonlandırıldı.', true);
+        }
+
+        // Mat/pat dışındaki bitişler: teslim, ayrılma, bağlantı kopması
+        function endOnlineGame(result, title, desc, noRecord) {
+            if (onlineEnded) return;
+            onlineEnded = true;
+            matchResultType = result;
+            matTuruText = '';
+            selectedSquare = null;
+            possibleMoves = [];
+            pendingPromotionMove = null;
+            document.getElementById('promotion-modal').classList.add('hidden');
+            if (typeof drag !== 'undefined' && drag) endDrag();
+            if (!noRecord) saveCompletedMatchToStorage(result === 'win' ? 'Galibiyet' : (result === 'lose' ? 'Mağlubiyet' : 'Berabere'), desc);
+            document.getElementById('game-status').innerText = 'Oyun bitti';
+            document.getElementById('ai-status').innerText = '';
+            triggerGameOverModal(title, desc, noRecord);
+        }
+
+        function onlineOpponentLeft(kind) {
+            if (!onlineMode) return;
+            if (onlineEnded) {
+                const b = document.getElementById('btn-play-again');
+                if (b) b.classList.add('hidden');
+                const eloEl = document.getElementById('game-over-elo');
+                if (eloEl) eloEl.innerText = 'Rakip oyundan ayrıldı.';
+                return;
+            }
+            if (kind === 'leave') endOnlineGame('win', 'Kazandın', oppName() + ' oyundan ayrıldı.');
+            else endOnlineGame('draw', 'Bağlantı koptu', 'Rakiple bağlantı kesildi. Maç sonlandırıldı.', true);
+        }
+
+        // --- Teslim ol / menüye dön (iki dokunuşlu onay) ---
+        const tapArm = {};
+        function twoTap(btnId, armedText, action) {
+            const b = document.getElementById(btnId);
+            if (!b) { action(); return; }
+            if (tapArm[btnId]) {
+                clearTimeout(tapArm[btnId].t);
+                b.innerText = tapArm[btnId].orig;
+                delete tapArm[btnId];
+                action();
+                return;
+            }
+            const orig = b.innerText;
+            b.innerText = armedText;
+            tapArm[btnId] = { orig: orig, t: setTimeout(() => { b.innerText = orig; delete tapArm[btnId]; }, 3000) };
+        }
+
+        function onlineMatchRunning() { return onlineMode && !onlineEnded && chessGame && !chessGame.game_over(); }
+
+        function onlineResign() {
+            if (!onlineMatchRunning()) return;
+            twoTap('btn-resign', 'Emin misin?', () => {
+                if (!onlineMatchRunning()) return;
+                onlineSend({ t: 'resign' });
+                endOnlineGame('lose', 'Kaybettin', 'Teslim oldun.');
+            });
+        }
+
+        function leaveGameButton() {
+            if (onlineMatchRunning()) {
+                twoTap('btn-leave-game', 'Emin misin?', () => {
+                    matchResultType = 'lose';
+                    saveCompletedMatchToStorage('Mağlubiyet', 'Maçtan ayrıldın.');
+                    exitGameToMenu();
+                });
+            } else {
+                exitGameToMenu();
+            }
+        }
+
+        // --- Rövanş: iki taraf da isterse renkler değişerek yeni maç başlar ---
+        function onlineRequestRematch() {
+            if (!onlineMode || !onlineEnded || !onlineConn || !onlineConn.open) return;
+            onlineRematch.me = true;
+            onlineSend({ t: 'rematch' });
+            onlineRematchLabel();
+            maybeStartRematch();
+        }
+
+        function onlineRematchLabel() {
+            const b = document.getElementById('btn-play-again');
+            if (!b || !onlineMode) return;
+            if (onlineRematch.me && !onlineRematch.opp) {
+                b.innerText = 'Rakip bekleniyor...';
+                b.disabled = true;
+                b.classList.add('opacity-60');
+            } else if (onlineRematch.opp && !onlineRematch.me) {
+                b.innerText = 'Rakip rövanş istiyor, kabul et';
+                b.disabled = false;
+                b.classList.remove('opacity-60');
+            }
+        }
+
+        function maybeStartRematch() {
+            if (onlineRole !== 'host' || !onlineRematch.me || !onlineRematch.opp) return;
+            onlineHostColor = (onlineHostColor === 'w') ? 'b' : 'w';
+            onlineSend({ t: 'start', name: currentUser, color: onlineHostColor === 'w' ? 'b' : 'w' });
+            beginOnlineGame(onlineHostColor);
+        }
+
+        // --- Oda kodunu paylaş ---
+        function onlineShareCode() {
+            if (!onlineRoomCode) return;
+            const text = 'Satranç oyununda benimle oyna! Oda kodu: ' + onlineRoomCode;
+            const copy = () => {
+                const done = ok => setOnlineStatus(ok ? 'Kod kopyalandı: ' + onlineRoomCode : 'Kodu elle kopyala: ' + onlineRoomCode);
+                try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); }
+                catch (e) { done(false); }
+            };
+            if (window.AndroidApp && window.AndroidApp.share) {   // APK: Android paylaşım menüsü
+                window.AndroidApp.share(text);
+            } else if (navigator.share) {
+                navigator.share({ text: text }).catch(err => { if (!err || err.name !== 'AbortError') copy(); });
+            } else {
+                copy();
+            }
+        }
+
+        // ====================================================================
+        // GİRİŞ YAP: hesabı, açık olduğu diğer cihazdan kopyalar (onaylı)
+        // ====================================================================
+        const ACCT_PREFIX = 'aisatranc-h-';
+        let acctPeer = null, acctRetry = null, acctPending = null;   // bu cihaz hesabın sahibi
+        let loginPeer = null, loginTimer = null;                     // bu cihaz giriş yapan
+        const ACCT_CHUNK = 4000, ACCT_MAX = 2000000;
+
+        function acctPeerId(name) {
+            const b = new TextEncoder().encode(name.trim().toLocaleLowerCase('tr-TR'));
+            return ACCT_PREFIX + Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+        }
+        function findLocalAccount(name) {
+            const low = name.toLocaleLowerCase('tr-TR');
+            return knownAccounts().find(n => n.toLocaleLowerCase('tr-TR') === low) || null;
+        }
+
+        function accountPayload() {
+            let settings = null, matches = [];
+            try { settings = JSON.parse(storeGet('chess_settings_' + currentUser)); } catch (e) {}
+            try { matches = JSON.parse(storeGet('chess_matches_' + currentUser)) || []; } catch (e) {}
+            // Geçmiş ekranında görünen her şey gider; ekranda kullanılmayan hamle dökümü gitmez
+            matches = matches.slice(0, 500).map(m => Object.assign({}, m, { history: [] }));
+            return JSON.stringify({ name: currentUser, settings: settings, matches: matches, friends: F, chats: cleanChats(chats, 30) });
+        }
+
+        // Hesap açıkken diğer cihazdan gelecek giriş isteklerini bekler
+        function acctListen() {
+            clearTimeout(acctRetry);
+            if (!currentUser || typeof Peer === 'undefined' || onlineBlocked || acctPeer) return;
+            let peer;
+            try { peer = new Peer(acctPeerId(currentUser), onlinePeerOptions()); } catch (e) { return; }
+            acctPeer = peer;
+            const again = ms => {
+                if (acctPeer !== peer) return;
+                acctPeer = null;
+                try { peer.destroy(); } catch (e) {}
+                clearTimeout(acctRetry);
+                acctRetry = setTimeout(acctListen, ms);
+            };
+            peer.on('open', () => { if (acctPeer !== peer) return; friendPeerState = 'on'; renderFriends(); friendTick(true); });
+            peer.on('connection', acctIncoming);
+            peer.on('error', err => {
+                const t = err && err.type;
+                if (t === 'webrtc') return;
+                if (t === 'peer-unavailable') {   // aranan arkadaş çevrimdışı
+                    F.list.concat(F.out).forEach(f => { if (String(err.message).includes(acctPeerId(f.name))) delete fTrying[fLow(f.name)]; });
+                    return;
+                }
+                friendPeerState = t === 'unavailable-id' ? 'other' : 'off';
+                renderFriends();
+                if (!peer.destroyed && peer.disconnected && t !== 'unavailable-id' && peer.wasOpen) return;   // 'disconnected' ilgilenir
+                again(t === 'unavailable-id' ? 20000 : 30000);
+            });
+            peer.on('open', () => { peer.wasOpen = true; });
+            peer.on('disconnected', () => {
+                if (acctPeer !== peer || peer.destroyed || !peer.wasOpen) return;
+                friendPeerState = 'off'; renderFriends();
+                clearTimeout(acctRetry);
+                acctRetry = setTimeout(() => { if (acctPeer === peer && peer.disconnected && !peer.destroyed) { try { peer.reconnect(); } catch (e) { again(3000); } } }, 3000);
+            });
+        }
+
+        function acctIncoming(conn) {
+            conn.on('data', d => {
+                if (!d || typeof d !== 'object') return;
+                if (d.t === 'got') { if (acctPending && acctPending.conn === conn) acctPending = null; return; }
+                if (d.t !== 'login') { friendQueue(conn, d); return; }
+                const modalOpen = !document.getElementById('dynamic-prompt-modal').classList.contains('hidden');
+                const playing = !document.getElementById('screen-game').classList.contains('hidden');
+                if (acctPending || modalOpen || playing) { try { conn.send({ t: 'busy' }); } catch (e) {} return; }
+                const code = /^\d{4}$/.test(d.code) ? d.code : '----';
+                acctPending = { conn: conn };
+                showDynamicModal('Giriş isteği', `
+                    <p class="text-sm text-emerald-100 text-center">Başka bir cihaz <b class="text-white">${escapeHtml(currentUser)}</b> hesabına giriş yapmak istiyor.</p>
+                    <div class="text-4xl font-extrabold text-yellow-300 text-center tracking-widest">${code}</div>
+                    <p class="text-xs text-emerald-200 text-center">Diğer cihazda aynı kod yazıyorsa izin ver. Bu isteği sen yapmadıysan reddet.</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="acct-deny" onclick="closeDynamicModal()" class="py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-bold rounded-xl border border-gray-700 text-sm">Reddet</button>
+                        <button id="acct-allow" onclick="acctAllow()" class="py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl border border-emerald-400 text-sm">İzin ver</button>
+                    </div>`);
+            });
+            const gone = () => {
+                if (!acctPending || acctPending.conn !== conn) return;
+                const wasOpen = !acctPending.sent;
+                acctPending = null;
+                if (wasOpen) closeDynamicModal();
+            };
+            conn.on('close', gone);
+            conn.on('error', gone);
+            friendWatch(conn);
+        }
+
+        function acctAllow() {
+            const p = acctPending;
+            if (!p) { closeDynamicModal(); return; }
+            p.sent = true;
+            closeDynamicModal();
+            const s = accountPayload(), n = Math.ceil(s.length / ACCT_CHUNK);
+            try {
+                for (let i = 0; i < n; i++) p.conn.send({ t: 'data', i: i, n: n, s: s.slice(i * ACCT_CHUNK, (i + 1) * ACCT_CHUNK) });
+            } catch (e) {}
+            setTimeout(() => { if (acctPending === p) acctPending = null; }, 15000);
+        }
+
+        // --- Giriş yapan cihaz ---
+        function showDynamicModal(title, html) {
+            document.getElementById('dynamic-modal-title').innerText = title;
+            document.getElementById('dynamic-modal-body').innerHTML = html;
+            document.getElementById('dynamic-prompt-modal').classList.remove('hidden');
+        }
+
+        function openLoginModal() {
+            showDynamicModal('Giriş Yap', `
+                <label for="login-username" class="text-xs text-emerald-100 font-bold">Hesabının adı:</label>
+                <input type="text" id="login-username" maxlength="20" autocomplete="off" placeholder="Diğer cihazdaki hesap adın" class="w-full px-3 py-2 bg-emerald-900 border border-emerald-500 rounded-xl text-white text-sm focus:outline-none">
+                <p class="text-xs text-emerald-200">Hesabın diğer cihazda açık olmalı: orada oyunu aç ve ana menüde beklet. Ayarların, ELO puanın, arkadaşların ve geçmiş maçların buraya kopyalanır.</p>
+                <button id="btn-login" onclick="submitLogin()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 font-bold rounded-xl text-sm text-white border border-emerald-400">Giriş yap</button>
+                <div id="login-status" class="text-sm text-center min-h-[1.25rem] text-emerald-100"></div>`);
+        }
+
+        function loginStatus(msg, isErr) {
+            const el = document.getElementById('login-status');
+            if (!el) return;
+            el.innerText = msg;
+            el.className = 'text-sm text-center min-h-[1.25rem] ' + (isErr ? 'text-red-300 font-semibold' : 'text-emerald-100');
+        }
+
+        function loginStop() {
+            clearTimeout(loginTimer);
+            const p = loginPeer;
+            loginPeer = null;
+            if (p) setTimeout(() => { try { p.destroy(); } catch (e) {} }, 300);
+            const b = document.getElementById('btn-login');
+            if (b) { b.disabled = false; b.classList.remove('opacity-50'); }
+        }
+        function loginFail(msg) { loginStop(); loginStatus(msg, true); }
+
+        function submitLogin() {
+            const name = document.getElementById('login-username').value.trim();
+            if (!name) { loginStatus('Hesap adını yaz.', true); return; }
+            const local = findLocalAccount(name);
+            if (local && local === currentUser) { loginStatus('Bu hesap zaten bu cihazda açık.', true); return; }
+            if (local) { closeDynamicModal(); switchAccount(local); return; }
+            if (typeof Peer === 'undefined') { loginStatus('Bağlantı modülü yüklenemedi. İnternetini kontrol et.', true); return; }
+            loginStop();
+            const btn = document.getElementById('btn-login');
+            btn.disabled = true; btn.classList.add('opacity-50');
+            loginStatus('Hesap aranıyor...');
+            const code = String(1000 + Math.floor(Math.random() * 9000));
+            const parts = [];
+            let peer, total = 0, size = 0, finished = false;
+            try { peer = new Peer(onlinePeerOptions()); } catch (e) { loginFail('Bağlantı başlatılamadı.'); return; }
+            loginPeer = peer;
+            const alive = () => loginPeer === peer && !finished;
+            loginTimer = setTimeout(() => { if (alive()) loginFail('Diğer cihaza ulaşılamadı. Oyunun orada açık olduğunu kontrol edip tekrar dene.'); }, 20000);
+            peer.on('error', err => {
+                if (!alive()) return;
+                loginFail(err && err.type === 'peer-unavailable'
+                    ? 'Bu hesap şu an başka bir cihazda açık değil. Diğer cihazda oyunu açıp tekrar dene.'
+                    : onlineErrMsg(err));
+            });
+            peer.on('open', () => {
+                if (!alive()) return;
+                const conn = peer.connect(acctPeerId(name), { reliable: true, serialization: 'json' });
+                conn.on('open', () => {
+                    if (!alive()) return;
+                    conn.send({ t: 'login', code: code });
+                    loginStatus('Kodun: ' + code + '. Diğer cihazda "İzin ver"e bas.');
+                    clearTimeout(loginTimer);
+                    loginTimer = setTimeout(() => { if (alive()) loginFail('Diğer cihazda izin verilmedi. Tekrar dene.'); }, 90000);
+                });
+                conn.on('close', () => { if (alive()) loginFail('Bağlantı kesildi. Tekrar dene.'); });
+                conn.on('data', d => {
+                    if (!alive() || !d || typeof d !== 'object') return;
+                    if (d.t === 'busy') { loginFail('Diğer cihaz şu an meşgul. Orada ana menüye dönüp tekrar dene.'); return; }
+                    if (d.t === 'no') { loginFail('Diğer cihaz isteği reddetti.'); return; }
+                    if (d.t !== 'data' || typeof d.s !== 'string' || d.i !== parts.length || !(d.n > 0)) return;
+                    total = total || d.n;
+                    size += d.s.length;
+                    if (size > ACCT_MAX) { loginFail('Hesap bilgileri çok büyük.'); return; }
+                    parts.push(d.s);
+                    if (parts.length < total) return;
+                    const acc = readAccountPayload(parts.join(''), name);
+                    if (!acc) { loginFail('Hesap bilgileri okunamadı. Tekrar dene.'); return; }
+                    finished = true;
+                    try { conn.send({ t: 'got' }); } catch (e) {}
+                    storeSet('chess_settings_' + acc.name, JSON.stringify(acc.settings));
+                    storeSet('chess_matches_' + acc.name, JSON.stringify(acc.matches));
+                    storeSet('chess_friends_' + acc.name, JSON.stringify(acc.friends));
+                    storeSet('chess_chats_' + acc.name, JSON.stringify(acc.chats));
+                    closeDynamicModal();
+                    switchAccount(acc.name);
+                });
+            });
+        }
+
+        // Diğer cihazdan geleni doğrula: yalnızca bilinen alanlar, doğru türde alınır
+        function readAccountPayload(text, wanted) {
+            let o;
+            try { o = JSON.parse(text); } catch (e) { return null; }
+            if (!o || typeof o.name !== 'string' || !Array.isArray(o.matches)) return null;
+            if (o.name.length > 20 || o.name.toLocaleLowerCase('tr-TR') !== wanted.toLocaleLowerCase('tr-TR')) return null;
+            const s = o.settings || {}, str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+            const num = (v, lo, hi, def) => (typeof v === 'number' && isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : def);
+            return {
+                name: o.name,
+                friends: cleanFriends(o.friends),
+                chats: cleanChats(o.chats, 30),
+                settings: {
+                    appTheme: str(s.appTheme, 20), boardTheme: str(s.boardTheme, 20),
+                    difficulty: ['easy', 'medium', 'hard'].includes(s.difficulty) ? s.difficulty : 'medium',
+                    sound: s.sound !== false, elo: num(s.elo, 0, 4000, ELO_START), tutLv: num(s.tutLv, 0, 1000, 0), streak: cleanStreak(s.streak)
+                },
+                matches: o.matches.slice(0, 500).filter(m => m && typeof m === 'object').map(m => ({
+                    date: str(m.date, 40), title: str(m.title, 40), details: str(m.details, 200),
+                    difficulty: str(m.difficulty, 10), startFen: str(m.startFen, 100) || null,
+                    playerColor: m.playerColor === 'b' ? 'b' : 'w', resultType: str(m.resultType, 10),
+                    matTuru: str(m.matTuru, 60), history: []
+                }))
+            };
+        }
+
+        window.addEventListener('load', () => setTimeout(acctListen, 1500));
+
+        // ====================================================================
+        // GÜNLÜK SERİ: günde en fazla 1 artar; bir gün boş geçerse sıfırlanır
+        // ====================================================================
+        function dayKey(offset) {
+            const d = new Date();
+            d.setHours(12, 0, 0, 0);
+            d.setDate(d.getDate() + (offset || 0));
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+        function cleanStreak(o) {
+            const re = /^\d{4}-\d{2}-\d{2}$/, int = v => (Number.isInteger(v) && v > 0 ? Math.min(v, 100000) : 0);
+            if (!o || typeof o !== 'object' || !re.test(o.last)) return { n: 0, last: '', best: 0, days: [] };
+            return { n: int(o.n), last: o.last, best: int(o.best), days: (Array.isArray(o.days) ? o.days : []).filter(d => typeof d === 'string' && re.test(d)).slice(-14) };
+        }
+        function streakDone() { return streak.last === dayKey(0); }
+        function streakNow() { return (streakDone() || streak.last === dayKey(-1)) ? streak.n : 0; }
+
+        // Maç veya öğretici bitince çağrılır; bugünün ilkiyse true döner
+        function markStreak() {
+            if (streakDone()) return false;
+            streak.n = streakNow() + 1;
+            streak.last = dayKey(0);
+            streak.best = Math.max(streak.best, streak.n);
+            streak.days = streak.days.concat(streak.last).slice(-14);
+            saveUserSettings();
+            renderStreak();
+            pushStreakToPhone(true);
+            return true;
+        }
+
+        function renderStreak() {
+            const n = streakNow();
+            document.getElementById('streak-count').innerText = n + ' gün';
+            document.getElementById('streak-count').style.color = n ? '#fb923c' : '#94a3b8';
+            document.getElementById('streak-flame').style.filter = n ? '' : 'grayscale(1)';
+            document.getElementById('btn-pin-widget').classList.toggle('hidden', !(window.AndroidApp && window.AndroidApp.pinWidget));
+        }
+
+        // APK: widget'ı günceller ve hatırlatma bildirimini kurar
+        function pushStreakToPhone(played) {
+            try { if (window.AndroidApp && window.AndroidApp.setStreak) window.AndroidApp.setStreak(streak.n, streak.last, streak.days.join(','), !!played); } catch (e) {}
+        }
+        function pinStreakWidget() {
+            let ok = false;
+            try { ok = window.AndroidApp.pinWidget(); } catch (e) {}
+            if (!ok) openModalWithCloseButton('Telefonunun ana ekranında boş bir yere uzun bas, Widget\'ları aç ve Satranç\'ı seç.');
+        }
+
+        // ====================================================================
+        // ARKADAŞLAR: hesap adıyla istek, sohbet, maça davet (cihazdan cihaza)
+        // ====================================================================
+        let F = { list: [], out: [], in: [], no: [] };   // arkadaşlar, giden ve gelen istekler, reddedilenler
+        let chats = {}, chatWith = null;
+        let friendPeerState = 'wait';                    // wait | on | other | off
+        const fLinks = {}, fTrying = {}, fReqConn = {}, fInvites = {};
+        let fInviteTo = null, fTickNo = 0;
+        const KEY_RE = /^[0-9a-f]{32}$/;
+        const fLow = n => String(n).trim().toLocaleLowerCase('tr-TR');
+        const fHex = u8 => Array.from(u8, x => x.toString(16).padStart(2, '0')).join('');
+        const fRand = () => fHex(crypto.getRandomValues(new Uint8Array(16)));
+        const fFind = (arr, low) => arr.find(x => fLow(x.name) === low);
+        const fDrop = (arr, low) => arr.filter(x => fLow(x.name) !== low);
+        const fVisible = id => !document.getElementById(id).classList.contains('hidden');
+
+        function cleanFriends(o) {
+            const people = a => (Array.isArray(a) ? a : []).filter(x => x && typeof x.name === 'string' && x.name.trim() && x.name.length <= 20 && KEY_RE.test(x.key)).slice(0, 100)
+                .map(x => ({ name: x.name, key: x.key, sent: !!x.sent, unread: Number.isInteger(x.unread) ? Math.max(0, x.unread) : 0 }));
+            o = o || {};
+            return { list: people(o.list), out: people(o.out), in: people(o.in).slice(0, 20), no: (Array.isArray(o.no) ? o.no : []).filter(k => KEY_RE.test(k)).slice(-50) };
+        }
+        function cleanChats(o, keep) {
+            const r = {};
+            if (o && typeof o === 'object') Object.keys(o).slice(0, 100).forEach(k => {
+                if (k.length > 40 || k === '__proto__' || !Array.isArray(o[k])) return;
+                r[k] = o[k].filter(m => m && typeof m.s === 'string' && typeof m.id === 'string').slice(-keep)
+                    .map(m => ({ id: m.id.slice(0, 32), me: !!m.me, s: m.s.slice(0, 500), ts: Number(m.ts) || 0, ok: !!m.ok }));
+            });
+            return r;
+        }
+        function loadFriends() {
+            let a = null, b = null;
+            try { a = JSON.parse(storeGet('chess_friends_' + currentUser)); } catch (e) {}
+            try { b = JSON.parse(storeGet('chess_chats_' + currentUser)); } catch (e) {}
+            F = cleanFriends(currentUser ? a : null);
+            chats = cleanChats(currentUser ? b : null, 100);
+        }
+        function saveFriends() { if (currentUser) storeSet('chess_friends_' + currentUser, JSON.stringify(F)); renderFriends(); }
+        function saveChats() { if (currentUser) storeSet('chess_chats_' + currentUser, JSON.stringify(cleanChats(chats, 100))); }
+
+        // Anahtarı karşıya göstermeden bildiğini kanıtlar (HMAC)
+        // Tarayıcının kendi şifreleme aracı yoksa (bazı iPhone sürümleri) aynı hesabı yapan yedek
+        function fSha256(bytes) {
+            const K = [], H = [], prime = n => { for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
+            const frac = x => ((x - Math.floor(x)) * 4294967296) | 0;
+            for (let n = 2; K.length < 64; n++) if (prime(n)) { if (H.length < 8) H.push(frac(Math.sqrt(n))); K.push(frac(Math.cbrt(n))); }
+            const len = bytes.length, m = new Uint8Array(((len + 8 >> 6) + 1) * 64), dv = new DataView(m.buffer), w = new Int32Array(64);
+            m.set(bytes); m[len] = 128; dv.setUint32(m.length - 4, len * 8);
+            const rot = (x, n) => (x >>> n) | (x << (32 - n));
+            for (let o = 0; o < m.length; o += 64) {
+                for (let i = 0; i < 16; i++) w[i] = dv.getInt32(o + i * 4);
+                for (let i = 16; i < 64; i++) {
+                    const a = w[i - 15], b = w[i - 2];
+                    w[i] = w[i - 16] + (rot(a, 7) ^ rot(a, 18) ^ (a >>> 3)) + w[i - 7] + (rot(b, 17) ^ rot(b, 19) ^ (b >>> 10));
+                }
+                let [a, b, c, d, e, f, g, h] = H;
+                for (let i = 0; i < 64; i++) {
+                    const t1 = (h + (rot(e, 6) ^ rot(e, 11) ^ rot(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+                    const t2 = ((rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+                    h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+                }
+                [a, b, c, d, e, f, g, h].forEach((v, i) => { H[i] = (H[i] + v) | 0; });
+            }
+            const out = new DataView(new ArrayBuffer(32));
+            H.forEach((v, i) => out.setInt32(i * 4, v));
+            return new Uint8Array(out.buffer);
+        }
+        function fHmac(key, msg) {   // anahtar 64 bayttan kısa
+            const mix = (pad, data) => { const u = new Uint8Array(64 + data.length).fill(pad, 0, 64); key.forEach((v, i) => { u[i] ^= v; }); u.set(data, 64); return fSha256(u); };
+            return mix(0x5c, mix(0x36, msg));
+        }
+
+        async function fSign(key, text) {
+            const te = new TextEncoder();
+            if (!crypto.subtle) return fHex(fHmac(te.encode(key), te.encode(text)));
+            const k = await crypto.subtle.importKey('raw', te.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+            return fHex(new Uint8Array(await crypto.subtle.sign('HMAC', k, te.encode(text))));
+        }
+        function fSend(conn, o) { try { if (conn && conn.open) { conn.send(o); return true; } } catch (e) {} return false; }
+
+        // --- Bağlantı ---
+        function friendConnect(name) {
+            const low = fLow(name);
+            if (!acctPeer || !acctPeer.open || acctPeer.disconnected) return;
+            if ((fLinks[low] && fLinks[low].open) || (fTrying[low] && Date.now() - fTrying[low] < 15000)) return;
+            fTrying[low] = Date.now();
+            let conn;
+            try { conn = acctPeer.connect(acctPeerId(name), { reliable: true, serialization: 'json' }); } catch (e) { return; }
+            if (!conn) return;
+            conn.on('open', () => {
+                delete fTrying[low];
+                const o = fFind(F.out, low);
+                if (o) { fSend(conn, { t: 'freq', name: currentUser, key: o.key }); o.sent = true; saveFriends(); }
+                else friendHello(conn, name);
+            });
+            conn.on('data', d => friendQueue(conn, d));
+            friendWatch(conn);
+        }
+        function friendHello(conn, name) {
+            conn.fName = name; conn.fNonce = fRand();
+            fSend(conn, { t: 'fhi', name: currentUser, n: conn.fNonce });
+        }
+        function friendWatch(conn) {
+            const gone = () => {
+                Object.keys(fLinks).forEach(k => { if (fLinks[k] === conn) delete fLinks[k]; });
+                Object.keys(fReqConn).forEach(k => { if (fReqConn[k] === conn) delete fReqConn[k]; });
+                renderFriends();
+            };
+            conn.on('close', gone);
+            conn.on('error', gone);
+        }
+        // Mesajlar sırayla işlensin (kimlik kanıtı zaman alır)
+        function friendQueue(conn, d) {
+            if (!d || typeof d !== 'object' || typeof d.t !== 'string') return;
+            conn.fQ = (conn.fQ || Promise.resolve()).then(() => friendData(conn, d)).catch(() => {});
+        }
+        function friendLinkUp(conn, low) {
+            const o = fFind(F.out, low);
+            if (o) befriend(o.name, o.key, true);
+            conn.fUp = low;
+            fLinks[low] = conn;
+            (chats[low] || []).forEach(m => { if (m.me && !m.ok) fSend(conn, { t: 'msg', id: m.id, s: m.s, ts: m.ts }); });
+            renderFriends();
+        }
+        function befriend(name, key, tell) {
+            const low = fLow(name), old = fFind(F.list, low);
+            F.list = fDrop(F.list, low).concat({ name: name, key: key, unread: old ? old.unread : 0 });
+            F.out = fDrop(F.out, low); F.in = fDrop(F.in, low);
+            saveFriends();
+            toastClose('req', low);
+            if (tell) friendToast('info', low, name + ' artık arkadaşın! 🎉', 'Sohbet edebilir veya maça davet edebilirsin.');
+        }
+
+        async function friendData(conn, d) {
+            if (d.t === 'freq' || d.t === 'fhi') {
+                // Adın sahibi olmayan bağlantı o adla konuşamaz
+                if (typeof d.name !== 'string' || !d.name.trim() || d.name.length > 20 || acctPeerId(d.name) !== conn.peer) return;
+            }
+            const low = d.name && typeof d.name === 'string' ? fLow(d.name) : '';
+            switch (d.t) {
+                case 'freq': {
+                    if (!KEY_RE.test(d.key) || low === fLow(currentUser)) return;
+                    if (F.no.includes(d.key)) { fSend(conn, { t: 'frej' }); return; }
+                    const fr = fFind(F.list, low), mine = fFind(F.out, low);
+                    if (fr && fr.key === d.key) { fSend(conn, { t: 'facc', name: currentUser, key: d.key }); return; }
+                    if (mine) {   // ikisi de birbirini eklemiş: kendiliğinden arkadaş
+                        const k = mine.key < d.key ? mine.key : d.key;
+                        befriend(d.name, k, true);
+                        fSend(conn, { t: 'facc', name: currentUser, key: k });
+                        return;
+                    }
+                    const known = fFind(F.in, low);
+                    if (!known && F.in.length >= 20) return;
+                    fReqConn[low] = conn;
+                    F.in = fDrop(F.in, low).concat({ name: d.name, key: d.key });
+                    saveFriends();
+                    if (!known || known.key !== d.key) friendToast('req', low, 'Arkadaşlık isteği', d.name + ' seninle arkadaş olmak istiyor.');
+                    return;
+                }
+                case 'facc': {
+                    if (typeof d.name !== 'string' || acctPeerId(d.name) !== conn.peer || !KEY_RE.test(d.key)) return;
+                    const mine = fFind(F.out, low), fr = fFind(F.list, low);
+                    if (mine) befriend(d.name, d.key, true); else if (!fr || fr.key !== d.key) return;
+                    if (!conn.fUp) friendHello(conn, d.name);
+                    return;
+                }
+                case 'frej': {
+                    const o = F.out.find(x => acctPeerId(x.name) === conn.peer);
+                    if (o) { F.out = fDrop(F.out, fLow(o.name)); saveFriends(); friendToast('info', fLow(o.name), 'İstek kabul edilmedi', o.name + ' arkadaşlık isteğini reddetti.'); }
+                    return;
+                }
+                case 'fhi': {
+                    const f = fFind(F.list, low) || fFind(F.out, low);
+                    if (!f || typeof d.n !== 'string') { fSend(conn, { t: 'fno' }); return; }
+                    conn.fName = d.name; conn.fMine = fRand();
+                    fSend(conn, { t: 'fch', n: conn.fMine, p: await fSign(f.key, 'b|' + d.n) });
+                    return;
+                }
+                case 'fch': {
+                    if (!conn.fNonce) return;
+                    const f = fFind(F.list, fLow(conn.fName));
+                    if (!f || typeof d.n !== 'string' || d.p !== await fSign(f.key, 'b|' + conn.fNonce)) { conn.close(); return; }
+                    conn.fNonce = null;
+                    fSend(conn, { t: 'fok', p: await fSign(f.key, 'a|' + d.n) });
+                    friendLinkUp(conn, fLow(conn.fName));
+                    return;
+                }
+                case 'fok': {
+                    if (!conn.fMine) return;
+                    const l = fLow(conn.fName), f = fFind(F.list, l) || fFind(F.out, l);
+                    const good = f && d.p === await fSign(f.key, 'a|' + conn.fMine);
+                    conn.fMine = null;
+                    if (good) friendLinkUp(conn, l); else conn.close();
+                    return;
+                }
+            }
+            // Buradan sonrası yalnızca kanıtlanmış arkadaşlar için
+            const me = conn.fUp, fr = me && fFind(F.list, me);
+            if (!fr) return;
+            if (d.t === 'msg' && typeof d.id === 'string' && typeof d.s === 'string' && d.s.trim()) {
+                fSend(conn, { t: 'ack', id: d.id });
+                const box = chats[me] = chats[me] || [];
+                if (box.some(m => !m.me && m.id === d.id)) return;
+                box.push({ id: d.id.slice(0, 32), me: false, s: d.s.slice(0, 500), ts: Date.now(), ok: true });
+                saveChats();
+                if (chatWith === me && fVisible('screen-chat')) { renderChat(); if (document.hidden) friendToast('msg', me, fr.name, d.s.slice(0, 120)); }
+                else { fr.unread++; saveFriends(); friendToast('msg', me, fr.name, d.s.slice(0, 120)); }
+            } else if (d.t === 'ack') {
+                const m = (chats[me] || []).find(x => x.me && x.id === d.id);
+                if (m && !m.ok) { m.ok = true; saveChats(); renderChat(); }
+            } else if (d.t === 'inv' && /^[A-Z0-9]{6}$/.test(d.code)) {
+                if (fVisible('screen-game')) { fSend(conn, { t: 'invno', busy: true }); return; }
+                fInvites[me] = d.code;
+                friendToast('inv', me, 'Maça davet', fr.name + ' seni satranç maçına davet ediyor.');
+            } else if (d.t === 'invno') {
+                if (fInviteTo === me && !onlineStarted && fVisible('screen-online')) setOnlineStatus(fr.name + (d.busy ? ' şu an başka bir maçta.' : ' daveti reddetti.'), true);
+            } else if (d.t === 'fbye') {
+                F.list = fDrop(F.list, me);
+                saveFriends();
+                conn.close();
+            }
+        }
+
+        // --- Kullanıcı işlemleri ---
+        function friendMsg(t, err) {
+            const el = document.getElementById('friend-status');
+            el.innerText = t;
+            el.className = 'text-xs min-h-[1rem] ' + (err ? 'text-red-300 font-semibold' : 'text-emerald-100');
+        }
+        function addFriend() {
+            const inp = document.getElementById('friend-name'), name = inp.value.trim(), low = fLow(name);
+            if (!name) { friendMsg('Arkadaşının hesap adını yaz.', true); return; }
+            if (low === fLow(currentUser)) { friendMsg('Kendini ekleyemezsin.', true); return; }
+            if (fFind(F.list, low)) { friendMsg('Bu kişi zaten arkadaşın.', true); return; }
+            if (fFind(F.in, low)) { inp.value = ''; friendAnswer(low, true); return; }
+            if (fFind(F.out, low)) { friendMsg('Bu kişiye zaten istek gönderdin.', true); return; }
+            F.out.push({ name: name, key: fRand(), sent: false });
+            inp.value = '';
+            saveFriends();
+            friendMsg('İsteğin hazır. ' + name + ' oyundaysa hemen, değilse ikiniz de oyundayken ulaşır.');
+            friendConnect(name);
+        }
+        function friendAnswer(low, yes) {
+            const r = fFind(F.in, low);
+            toastClose('req', low);
+            if (!r) return;
+            const conn = fReqConn[low];
+            delete fReqConn[low];
+            if (yes) {
+                befriend(r.name, r.key, false);
+                if (!fSend(conn, { t: 'facc', name: currentUser, key: r.key })) friendConnect(r.name);
+            } else {
+                F.in = fDrop(F.in, low);
+                F.no = F.no.concat(r.key).slice(-50);
+                saveFriends();
+                fSend(conn, { t: 'frej' });
+            }
+        }
+        function friendCancel(low) { F.out = fDrop(F.out, low); saveFriends(); }
+        function friendRemove(low, btn) {
+            if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.innerText = 'Silinsin mi?'; setTimeout(() => { btn.dataset.sure = ''; btn.innerText = 'Sil'; }, 3000); return; }
+            fSend(fLinks[low], { t: 'fbye' });
+            F.list = fDrop(F.list, low);
+            delete chats[low];
+            saveChats(); saveFriends();
+        }
+        function friendInvite(low) {
+            const f = fFind(F.list, low);
+            if (!f || !fLinks[low]) return;
+            openOnlineLobby();
+            onlineCreateRoom();
+            fInviteTo = low;   // oda kodu hazır olunca davet gider
+        }
+        function friendInviteReady() {
+            const f = fInviteTo && fFind(F.list, fInviteTo);
+            if (!f) return;
+            const ok = fSend(fLinks[fInviteTo], { t: 'inv', code: onlineRoomCode });
+            setOnlineStatus(ok ? f.name + ' davet edildi, cevabı bekleniyor...' : f.name + ' çevrimdışı oldu. Kodu elle gönderebilirsin.', !ok);
+        }
+        function inviteAnswer(low, yes) {
+            const code = fInvites[low];
+            delete fInvites[low];
+            toastClose('inv', low);
+            if (!code) return;
+            if (!yes) { fSend(fLinks[low], { t: 'invno' }); return; }
+            if (onlineMatchRunning()) return;
+            clearTimeout(aiTimer);
+            openOnlineLobby();
+            document.getElementById('online-code-input').value = code;
+            onlineJoinRoom();
+        }
+
+        // --- Bildirimler: oyun içi kutu + telefon/bilgisayar bildirimi ---
+        const TOAST_BTN = { req: ['Onayla', 'Reddet'], inv: ['Kabul et', 'Reddet'], msg: ['Aç', 'Kapat'], info: [null, 'Kapat'] };
+        function friendToast(kind, low, title, text) {
+            toastClose(kind, low);
+            const box = document.createElement('div');
+            box.dataset.toast = kind + '|' + low;
+            box.className = 'bg-gray-900 border-2 border-emerald-400 rounded-2xl p-3 shadow-2xl text-left space-y-2 animate-fade-in';
+            const h = document.createElement('div'); h.className = 'text-sm font-bold text-white'; h.textContent = title;
+            const p = document.createElement('div'); p.className = 'text-xs text-gray-200 break-words'; p.textContent = text;
+            const row = document.createElement('div'); row.className = 'flex gap-2';
+            TOAST_BTN[kind].forEach((label, i) => {
+                if (!label) return;
+                const b = document.createElement('button');
+                b.className = 'flex-1 py-2 rounded-xl text-xs font-bold text-white border ' + (i ? 'bg-gray-700 border-gray-500' : 'bg-emerald-600 border-emerald-400');
+                b.textContent = label;
+                b.onclick = () => friendAction(kind, low, !i);
+                row.appendChild(b);
+            });
+            box.append(h, p, row);
+            document.getElementById('friend-toasts').appendChild(box);
+            if (kind === 'msg' || kind === 'info') setTimeout(() => box.remove(), 6000);
+            playSound('move');
+            try {
+                if (document.hidden && window.AndroidApp && window.AndroidApp.notifyFriend) window.AndroidApp.notifyFriend(kind, low, title, text);
+                if (window.desktopApp && window.desktopApp.notifyFriend) window.desktopApp.notifyFriend({ kind: kind, low: low, title: title, text: text, buttons: TOAST_BTN[kind] });
+            } catch (e) {}
+        }
+        function toastClose(kind, low) {
+            document.querySelectorAll('[data-toast]').forEach(el => { if (el.dataset.toast === kind + '|' + low) el.remove(); });
+            try { if (window.AndroidApp && window.AndroidApp.cancelFriend) window.AndroidApp.cancelFriend(kind, low); } catch (e) {}
+        }
+        function friendAction(kind, low, yes) {
+            if (kind === 'req') friendAnswer(low, yes);
+            else if (kind === 'inv') inviteAnswer(low, yes);
+            else {
+                toastClose(kind, low);
+                if (kind === 'msg' && yes && !fVisible('screen-game')) openChat(low);
+            }
+        }
+
+        // --- Ekranlar ---
+        function openFriends() {
+            chatWith = null;
+            document.getElementById('friend-need').classList.toggle('hidden', !!currentUser);
+            document.getElementById('friend-main').classList.toggle('hidden', !currentUser);
+            friendMsg('');
+            renderFriends();
+            showScreen('screen-friends');
+            friendTick(true);
+            try { if (currentUser && window.AndroidApp && window.AndroidApp.askNotify) window.AndroidApp.askNotify(); } catch (e) {}
+        }
+        function friendRow(name, sub, buttons, on) {
+            const d = document.createElement('div');
+            d.className = 'bg-emerald-900 border border-emerald-600 rounded-xl p-3 space-y-2';
+            const top = document.createElement('div'); top.className = 'flex items-center gap-2';
+            if (on !== undefined) { const dot = document.createElement('span'); dot.style.cssText = 'width:10px;height:10px;border-radius:50%;flex:none;background:' + (on ? '#4ade80' : '#6b7280'); top.appendChild(dot); }
+            const n = document.createElement('span'); n.className = 'font-bold text-white text-sm break-all flex-1'; n.textContent = name;
+            const s = document.createElement('span'); s.className = 'text-xs text-emerald-200'; s.textContent = sub;
+            top.append(n, s);
+            const row = document.createElement('div'); row.className = 'flex gap-2';
+            buttons.forEach(([label, fn, cls, off]) => {
+                const b = document.createElement('button');
+                b.className = 'py-2 px-3 rounded-lg text-xs font-bold text-white border ' + cls + (off ? ' opacity-50' : '');
+                b.textContent = label; b.disabled = !!off; b.onclick = () => fn(b);
+                row.appendChild(b);
+            });
+            d.append(top, row);
+            return d;
+        }
+        function renderFriends() {
+            const total = F.in.length + F.list.reduce((a, f) => a + f.unread, 0);
+            const badge = document.getElementById('friends-badge');
+            badge.innerText = total; badge.classList.toggle('hidden', !total);
+            if (chatWith) document.getElementById('chat-state').innerText = fLinks[chatWith] ? 'Çevrimiçi' : 'Çevrimdışı';
+            const G = 'flex-1 bg-emerald-600 border-emerald-400', D = 'bg-gray-700 border-gray-500';
+            const put = (id, items) => { const el = document.getElementById(id); el.replaceChildren(...items); el.parentElement.classList.toggle('hidden', !items.length); };
+            put('friend-in', F.in.map(r => friendRow(r.name, '', [['Onayla', () => friendAnswer(fLow(r.name), true), G], ['Reddet', () => friendAnswer(fLow(r.name), false), 'flex-1 ' + D]])));
+            put('friend-out', F.out.map(r => friendRow(r.name, r.sent ? 'Cevap bekleniyor' : 'Henüz ulaşmadı', [['İsteği geri al', () => friendCancel(fLow(r.name)), D]])));
+            // Silme onayı açıkken listeyi yenileme
+            if (!document.querySelector('#friend-list [data-sure="1"]') || !F.list.length) put('friend-list', F.list.slice().sort((a, b) => (!!fLinks[fLow(b.name)]) - (!!fLinks[fLow(a.name)]) || a.name.localeCompare(b.name, 'tr')).map(f => {
+                const low = fLow(f.name), on = !!fLinks[low];
+                return friendRow(f.name, on ? 'Çevrimiçi' : 'Çevrimdışı', [
+                    ['Sohbet et' + (f.unread ? ' (' + f.unread + ')' : ''), () => openChat(low), G],
+                    ['Maça davet', () => friendInvite(low), 'flex-1 bg-amber-600 border-amber-400', !on],
+                    ['Sil', b => friendRemove(low, b), D]], on);
+            }));
+            document.getElementById('friend-empty').classList.toggle('hidden', !!(F.list.length + F.in.length + F.out.length));
+            const net = document.getElementById('friend-net');
+            net.innerText = onlineBlocked ? 'Bu sayfa çevrimiçi bağlantıya izin vermiyor. Oyunun uygulamasını veya sitesini kullan.'
+                : friendPeerState === 'on' ? '' : friendPeerState === 'other' ? 'Hesabın başka bir cihazda açık. Arkadaşlar aynı anda tek cihazda çalışır.' : 'Bağlanıyor...';
+        }
+        function openChat(low) {
+            const f = fFind(F.list, low);
+            if (!f) return;
+            chatWith = low; f.unread = 0;
+            document.getElementById('chat-name').innerText = f.name;
+            saveFriends(); renderChat();
+            showScreen('screen-chat');
+            friendConnect(f.name);
+            const l = document.getElementById('chat-log'); l.scrollTop = l.scrollHeight;
+        }
+        function renderChat() {
+            if (!chatWith) return;
+            const log = document.getElementById('chat-log');
+            const items = (chats[chatWith] || []).map(m => {
+                const w = document.createElement('div'); w.className = 'flex ' + (m.me ? 'justify-end' : 'justify-start');
+                const b = document.createElement('div');
+                b.className = 'max-w-[80%] rounded-2xl px-3 py-2 text-sm text-white break-words ' + (m.me ? 'bg-emerald-600' : 'bg-gray-700');
+                b.textContent = m.s;
+                const t = document.createElement('div'); t.className = 'text-[10px] text-right mt-0.5'; t.style.opacity = '.8';
+                t.textContent = new Date(m.ts).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) + (m.me ? (m.ok ? ' ✓' : ' · bekliyor') : '');
+                b.appendChild(t); w.appendChild(b);
+                return w;
+            });
+            log.replaceChildren(...items);
+            log.scrollTop = log.scrollHeight;
+        }
+        function sendChat() {
+            const inp = document.getElementById('chat-input'), s = inp.value.trim().slice(0, 500);
+            if (!s || !chatWith || !fFind(F.list, chatWith)) return;
+            const m = { id: fRand(), me: true, s: s, ts: Date.now(), ok: false };
+            (chats[chatWith] = chats[chatWith] || []).push(m);
+            inp.value = '';
+            saveChats(); renderChat();
+            if (!fSend(fLinks[chatWith], { t: 'msg', id: m.id, s: m.s, ts: m.ts })) friendConnect(fFind(F.list, chatWith).name);
+        }
+
+        function friendTick(all) {
+            if (!currentUser) return;
+            fTickNo++;
+            F.out.forEach(o => friendConnect(o.name));
+            if (all === true || fVisible('screen-friends') || fVisible('screen-chat') || fTickNo % 6 === 0) F.list.forEach(f => friendConnect(f.name));
+        }
+        function friendsInit() {
+            loadFriends();
+            renderFriends();
+            setInterval(friendTick, 20000);
+            try {
+                if (window.desktopApp && window.desktopApp.onFriendAction) window.desktopApp.onFriendAction(a => friendAction(a.kind, a.low, a.yes));
+                if (window.AndroidApp && window.AndroidApp.takeAction) { const a = window.AndroidApp.takeAction(); if (a) { const o = JSON.parse(a); friendAction(o.kind, o.low, o.yes); } }
+            } catch (e) {}
+        }
+
+        // --- Uygulama teması: menüler ve arayüz renkleri ---
+        const APP_THEMES = {
+            emerald: { name: 'Zümrüt',     h: 160, s: '80%' },
+            ocean:   { name: 'Okyanus',    h: 205, s: '75%' },
+            purple:  { name: 'Mor',        h: 270, s: '55%' },
+            sunset:  { name: 'Gün Batımı', h: 18,  s: '80%' },
+            night:   { name: 'Gece Gri',   h: 220, s: '10%' }
+        };
+
+        // --- Satranç tahtası teması: kareler, çerçeve ve hamle vurguları ---
+        const BOARD_THEMES = {
+            green:  { name: 'Klasik Yeşil', light: '#ebecd0', dark: '#739552', frame: '#064e3b', border: '#047857', hlDark: '#10b981', hlLight: '#6ee7b7' },
+            wood:   { name: 'Ahşap',        light: '#f0d9b5', dark: '#b58863', frame: '#4a2f17', border: '#8b5a2b', hlDark: '#d9a441', hlLight: '#f6dc8a' },
+            ocean:  { name: 'Okyanus',      light: '#dee3e6', dark: '#8ca2ad', frame: '#0c3a5c', border: '#0369a1', hlDark: '#38bdf8', hlLight: '#bae6fd' },
+            purple: { name: 'Mor Kraliyet', light: '#e9dff7', dark: '#9a7bc8', frame: '#33195f', border: '#6d28d9', hlDark: '#c084fc', hlLight: '#e9d5ff' },
+            night:  { name: 'Gece Gri',     light: '#c9ccd1', dark: '#5b6470', frame: '#111827', border: '#4b5563', hlDark: '#f59e0b', hlLight: '#fcd34d' }
+        };
+        let currentAppTheme = 'emerald';
+        let currentBoardTheme = 'green';
+        let themeMode = 'app';
+
+        function applyAppTheme(id) {
+            currentAppTheme = APP_THEMES[id] ? id : 'emerald';
+            const th = APP_THEMES[currentAppTheme];
+            const st = document.documentElement.style;
+            st.setProperty('--h', th.h);
+            st.setProperty('--s', th.s);
+        }
+
+        function applyBoardTheme(id) {
+            currentBoardTheme = BOARD_THEMES[id] ? id : 'green';
+            const th = BOARD_THEMES[currentBoardTheme];
+            const st = document.documentElement.style;
+            st.setProperty('--sq-light', th.light);
+            st.setProperty('--sq-dark', th.dark);
+            st.setProperty('--frame-bg', th.frame);
+            st.setProperty('--frame-border', th.border);
+            st.setProperty('--hl-dark', th.hlDark);
+            st.setProperty('--hl-light', th.hlLight);
+        }
+
+        function renderThemeList() {
+            const isApp = (themeMode === 'app');
+            document.getElementById('theme-title').innerText = isApp ? 'Tema seç' : 'Satranç tahtası seç';
+            const set = isApp ? APP_THEMES : BOARD_THEMES;
+            const cur = isApp ? currentAppTheme : currentBoardTheme;
+            const list = document.getElementById('theme-list');
+            list.innerHTML = '';
+            Object.keys(set).forEach(id => {
+                const th = set[id];
+                const sel = (id === cur);
+                let sw = '';
+                if (isApp) {
+                    [24, 39, 52, 67].forEach(L => { sw += `<div style='background:hsl(${th.h} ${th.s} ${L}%)'></div>`; });
+                } else {
+                    for (let i = 0; i < 8; i++) sw += `<div style='background:${((Math.floor(i / 4) + (i % 4)) % 2 === 1) ? th.dark : th.light}'></div>`;
+                }
+                const btn = document.createElement('button');
+                btn.className = 'w-full flex items-center justify-between p-3 rounded-xl border-2 transition active:scale-95 bg-emerald-800 hover:bg-emerald-900 ' + (sel ? 'border-yellow-400' : 'border-emerald-600');
+                btn.innerHTML = `<span class='text-white font-bold'>${th.name}${sel ? ' ✓' : ''}</span><span class='grid grid-cols-4 w-20 h-10 rounded overflow-hidden border border-black/30'>${sw}</span>`;
+                btn.onclick = () => {
+                    if (isApp) { applyAppTheme(id); saveUserSettings(); }
+                    else { applyBoardTheme(id); saveUserSettings(); }
+                    renderThemeList();
+                };
+                list.appendChild(btn);
+            });
+        }
+
+        function openThemePicker(mode) { themeMode = mode; renderThemeList(); showScreen('screen-themes'); }
+
+        // --- Ses efektleri (WebAudio ile üretilir, dosya gerekmez) ---
+        let soundOn = true;
+        let audioCtx = null;
+
+        function getAudio() {
+            try {
+                if (!audioCtx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (!AC) return null;
+                    audioCtx = new AC();
+                }
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                return audioCtx;
+            } catch (e) { return null; }
+        }
+        // Tarayıcı kuralı: ses motoru ilk dokunuşta açılır
+        ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, getAudio, { passive: true }));
+
+        function playTone(freq, start, dur, type, vol, freqEnd) {
+            const ctx = getAudio();
+            if (!ctx) return;
+            const t0 = ctx.currentTime + start;
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = type || 'sine';
+            o.frequency.setValueAtTime(freq, t0);
+            if (freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd, t0 + dur);
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.exponentialRampToValueAtTime(vol, t0 + 0.005);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+            o.connect(g);
+            g.connect(ctx.destination);
+            o.start(t0);
+            o.stop(t0 + dur + 0.02);
+        }
+
+        // Ahşap "tak" sesi: kısa filtrelenmiş gürültü + alçak vuruş
+        function playClick(start, vol, freq) {
+            const ctx = getAudio();
+            if (!ctx) return;
+            const t0 = ctx.currentTime + start;
+            const len = Math.floor(ctx.sampleRate * 0.04);
+            const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+            const src = ctx.createBufferSource();
+            src.buffer = buf;
+            const bp = ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.value = freq;
+            bp.Q.value = 0.9;
+            const g = ctx.createGain();
+            g.gain.value = vol;
+            src.connect(bp);
+            bp.connect(g);
+            g.connect(ctx.destination);
+            src.start(t0);
+            playTone(freq / 7, start, 0.09, 'sine', vol * 0.9, freq / 14);
+        }
+
+        function playSound(kind) {
+            if (!soundOn) return;
+            switch (kind) {
+                case 'move': playClick(0, 0.5, 1400); break;
+                case 'capture': playClick(0, 0.8, 900); playClick(0.07, 0.55, 1200); break;
+                case 'castle': playClick(0, 0.5, 1400); playClick(0.12, 0.5, 1100); break;
+                case 'check': playTone(880, 0, 0.18, 'triangle', 0.25); playTone(1175, 0.09, 0.25, 'triangle', 0.22); break;
+                case 'promote': [523, 659, 784, 1047].forEach((f, i) => playTone(f, i * 0.07, 0.18, 'triangle', 0.22)); break;
+                case 'win': [523, 659, 784, 1047].forEach((f, i) => playTone(f, i * 0.14, 0.3, 'triangle', 0.28)); break;
+                case 'lose': [392, 330, 262, 196].forEach((f, i) => playTone(f, i * 0.18, 0.35, 'sawtooth', 0.14)); break;
+                case 'draw': playTone(440, 0, 0.3, 'sine', 0.25); playTone(440, 0.25, 0.4, 'sine', 0.22); break;
+            }
+        }
+
+        function playMoveSound(mv) {
+            if (!mv) return;
+            const f = mv.flags || '';
+            const san = mv.san || '';
+            if (san.endsWith('#')) { playSound(mv.captured ? 'capture' : 'move'); return; } // mat: oyun sonu sesi ayrıca çalar
+            if (san.endsWith('+')) {
+                playSound(mv.captured ? 'capture' : 'move');
+                setTimeout(() => playSound('check'), 140);
+                return;
+            }
+            if (mv.promotion) playSound('promote');
+            else if (f.includes('k') || f.includes('q')) playSound('castle');
+            else if (mv.captured) playSound('capture');
+            else playSound('move');
+        }
+
+        function updateSoundButton() {
+            const b = document.getElementById('btn-sound');
+            if (b) b.innerText = soundOn ? 'Ses: Açık 🔊' : 'Ses: Kapalı 🔇';
+        }
+
+        function toggleSound() {
+            soundOn = !soundOn;
+            saveUserSettings();
+            updateSoundButton();
+            playSound('move');
+        }
+
+        // --- Hesaba bağlı ayarlar ve hesap değiştirme ---
+        function saveUserSettings() {
+            storeSet('chess_settings_' + (currentUser || '_guest'), JSON.stringify({ appTheme: currentAppTheme, boardTheme: currentBoardTheme, difficulty: selectedDifficulty, sound: soundOn, elo: playerElo, tutLv: tutProgress, streak: streak }));
+        }
+
+        function setDifficultyQuiet(d) {
+            selectedDifficulty = d;
+            const labels = { easy: '🌱 Kolay', medium: '⚔️ Normal', hard: '🏆 Zor' };
+            ['selected-diff-badge', 'custom-diff-badge'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerText = 'Zorluk: ' + labels[d];
+            });
+        }
+
+        function knownAccounts() {
+            try { return JSON.parse(storeGet('chess_accounts')) || []; } catch (e) { return []; }
+        }
+
+        function registerAccount(name) {
+            const list = knownAccounts();
+            if (!list.includes(name)) { list.push(name); storeSet('chess_accounts', JSON.stringify(list)); }
+        }
+
+        function resolveAccountName(name) {
+            const low = name.toLocaleLowerCase('tr-TR');
+            return knownAccounts().find(n => n.toLocaleLowerCase('tr-TR') === low) || name;
+        }
+
+        function restartGame() {
+            setTimeout(() => { try { location.reload(); } catch (e) {} }, 1300);
+        }
+
+        function switchAccount(rawName) {
+            const name = resolveAccountName(rawName);
+            if (name === currentUser) { openModalWithCloseButton('Bu hesap zaten aktif.'); return; }
+            const existed = !!storeGet('chess_settings_' + name) || !!storeGet('chess_matches_' + name);
+            const prevWasGuest = !currentUser;
+            currentUser = name;
+            if (!existed) {
+                if (!prevWasGuest) { playerElo = ELO_START; tutProgress = 0; streak = cleanStreak(null); }   // yeni hesap sıfırdan başlar
+                saveUserSettings();                                               // ayarlar kopyalanır
+            }
+            registerAccount(name);
+            storeSet('chess_username', name);
+            updateUserBadgeDisplay();
+            openModalWithCloseButton(existed
+                ? 'Mevcut hesabın bulundu. Ayarların ve geçmiş maçların aktarıldı; oyun yeniden başlatılıyor…'
+                : 'Hesap oluşturuldu. Oyun yeniden başlatılıyor…');
+            restartGame();
+        }
+
+        (function initSettings() {
+            let s = null;
+            try { s = JSON.parse(storeGet('chess_settings_' + (currentUser || '_guest'))); } catch (e) {}
+            if (s) {
+                applyAppTheme(s.appTheme);
+                applyBoardTheme(s.boardTheme);
+                if (['easy', 'medium', 'hard'].includes(s.difficulty)) setDifficultyQuiet(s.difficulty);
+                soundOn = (s.sound !== false);
+                if (typeof s.elo === 'number') playerElo = s.elo;
+                streak = cleanStreak(s.streak);
+                if (typeof s.tutLv === 'number') tutProgress = Math.max(0, Math.min(TUT_LEVELS.length, s.tutLv));
+                else if (typeof s.tut === 'number' && s.tut >= TUT_STEPS.length) tutProgress = 1;   // eski sürümde tüm adımları bitirmişse
+            } else {
+                applyAppTheme(storeGet('chess_app_theme') || 'emerald');
+                applyBoardTheme(storeGet('chess_board_theme') || 'green');
+            }
+            if (currentUser) registerAccount(currentUser);
+            updateSoundButton();
+            updateUserBadgeDisplay();
+            renderStreak();
+            friendsInit();
+            pushStreakToPhone(false);
+            setInterval(renderStreak, 60000);   // gece yarısı geçince kart yenilensin
+        })();
+    </script>
+<script>
+        // --- Web uygulaması (PWA): çevrimdışı çalışma ve tek dokunuşla yükleme ---
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+        }
+        (function () {
+            const btn = document.getElementById('btn-install');
+            if (!btn) return;
+            const installed = window.matchMedia('(display-mode: standalone)').matches
+                || window.matchMedia('(display-mode: fullscreen)').matches || navigator.standalone;
+            if (installed) return;
+            let deferred = null;
+            window.addEventListener('beforeinstallprompt', e => {
+                e.preventDefault();
+                deferred = e;
+                btn.classList.remove('hidden');
+            });
+            window.addEventListener('appinstalled', () => { deferred = null; btn.classList.add('hidden'); });
+            if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
+                btn.innerText = '📲 Ana ekrana ekle';
+                btn.classList.remove('hidden');
+            }
+            btn.onclick = async () => {
+                if (deferred) {
+                    deferred.prompt();
+                    try { await deferred.userChoice; } catch (e) {}
+                    deferred = null;
+                    btn.classList.add('hidden');
+                } else {
+                    openModalWithCloseButton('Safari’de alttaki Paylaş düğmesine dokun, sonra “Ana Ekrana Ekle”yi seç.');
+                }
+            };
+        })();
+    </script>
+</body>
+</html>
