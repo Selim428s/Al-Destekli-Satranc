@@ -85,7 +85,7 @@ footer .ic { display: flex; flex-wrap: wrap; justify-content: space-between; gap
       <p class="soz">Yapay zekaya karşı oyna ya da arkadaşını maça davet et. Ücretsiz.</p>
       <div class="indir">
         <a class="dugme" id="btn-android" href="Satranc.apk" download>Android için indir <small id="bilgi-android">Android 5+</small></a>
-        <a class="dugme" id="btn-windows" href="#kurulum" aria-disabled="true">Windows için indir <small id="bilgi-windows">Windows 10/11</small></a>
+        <a class="dugme" id="btn-windows" href="Satranc-Kurulum.exe" download>Windows için indir <small id="bilgi-windows">Windows 10/11, 78 MB</small></a>
       </div>
       <p class="web" id="web"><a href="oyna/">İndirmeden tarayıcıda oyna</a></p>
     </div>
@@ -140,7 +140,6 @@ footer .ic { display: flex; flex-wrap: wrap; justify-content: space-between; gap
 <script src="taslar.js"></script>
 <script>
 const SURUM = '1.9.0';                       // yeni sürümde burayı da değiştir
-const KURULUM = 'Satranc-Kurulum.exe';       // GitHub Release'teki dosya adı
 const $ = id => document.getElementById(id);
 $('surum').textContent = 'Sürüm ' + SURUM;
 
@@ -149,26 +148,6 @@ $('surum').textContent = 'Sürüm ' + SURUM;
   const ua = navigator.userAgent;
   if (/android/i.test(ua)) $('btn-android').classList.add('benim');
   else if (/windows/i.test(ua)) $('btn-windows').classList.add('benim');
-}
-
-// --- Windows dosyası büyük olduğu için GitHub Release'ten gelir ---
-{
-  const btn = $('btn-windows'), bilgi = $('bilgi-windows');
-  const ac = url => { btn.href = url; btn.removeAttribute('aria-disabled'); };
-  const m = location.hostname.match(/^([\w-]+)\.github\.io$/i);
-  const parca = location.pathname.split('/')[1];
-  const depo = m ? m[1] + '/' + (parca && !/\.html?$/.test(parca) ? parca : location.hostname) : '';
-  if (!depo) bilgi.textContent = 'Site yayınlanınca açılır';
-  else {
-    fetch('https://api.github.com/repos/' + depo + '/releases/latest').then(async r => {
-      if (r.status === 404) { bilgi.textContent = 'Yakında'; return; }
-      if (!r.ok) throw 0;
-      const d = ((await r.json()).assets || []).find(a => a.name === KURULUM);
-      if (!d) { bilgi.textContent = 'Yakında'; return; }
-      bilgi.textContent = 'Windows 10/11, ' + Math.round(d.size / 1048576) + ' MB';
-      ac('https://github.com/' + depo + '/releases/latest/download/' + KURULUM);
-    }).catch(() => ac('https://github.com/' + depo + '/releases/latest/download/' + KURULUM));
-  }
 }
 
 // --- Açılıştaki bulmaca: gerçek kurallarla tek hamlede mat ---
