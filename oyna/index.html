@@ -286,6 +286,7 @@
                     </div>
                 </div>
 
+                <button id="btn-online-test" onclick="testConnection()" class="text-xs font-semibold text-emerald-100 underline py-2">Bağlantıyı test et</button>
                 <div id="online-status" class="text-xs min-h-[1.25rem] text-emerald-100"></div>
                 <button onclick="onlineBack()" class="w-full py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-sm">Geri</button>
             </div>
@@ -1767,14 +1768,63 @@
         // ====================================================================
         const ONLINE_PREFIX = 'aisatranc-';
         const ONLINE_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-        // Doğrudan bağlantıyı engelleyen ağlar için buraya bir TURN sunucusu eklenebilir:
-        // { urls: 'turn:sunucu.adresi:3478', username: '...', credential: '...' }
         const ONLINE_ICE = [
             { urls: 'stun:stun.l.google.com:19302' },
             { urls: 'stun:stun1.l.google.com:19302' },
             { urls: 'stun:global.stun.twilio.com:3478' }
         ];
-        function onlinePeerOptions() { return { debug: 0, config: { iceServers: ONLINE_ICE } }; }
+        // Mobil veri gibi doğrudan bağlantıyı engelleyen ağlarda trafik aktarma (TURN) sunucusundan geçer.
+        // Sunucu bilgisi sitedeki dosyadan okunur; değişince uygulamayı yeniden derlemek gerekmez.
+        const RELAY_URL = 'https://selim428s.github.io/Al-Destekli-Satranc/baglanti.json';
+        const onlineConfig = { iceServers: ONLINE_ICE.slice() };   // PeerJS her bağlantıda bu nesneyi okur
+        let relayReady = false;
+        function onlinePeerOptions() { return { debug: 0, config: onlineConfig }; }
+
+        function applyRelay(o) {
+            const ok = v => typeof v === 'string' && v.trim().length > 0 && v.length < 300;
+            const urls = (o && Array.isArray(o.adresler) ? o.adresler : []).filter(u => ok(u) && /^turns?:[\w.-]+(:\d+)?(\?transport=(udp|tcp))?$/.test(u.trim())).map(u => u.trim()).slice(0, 4);
+            relayReady = urls.length > 0 && ok(o.kullanici) && ok(o.sifre);
+            const list = ONLINE_ICE.slice();
+            if (relayReady) list.push({ urls: urls, username: o.kullanici.trim(), credential: o.sifre.trim() });
+            onlineConfig.iceServers = list;
+        }
+        async function loadRelay() {
+            try {
+                const res = await fetch(RELAY_URL, { cache: 'no-store' });
+                if (!res.ok) return;
+                const o = await res.json();
+                applyRelay(o);
+                storeSet('chess_relay', JSON.stringify(o));
+            } catch (e) {}   // ulaşılamazsa son bilinen bilgi kullanılır
+        }
+        try { applyRelay(JSON.parse(storeGet('chess_relay'))); } catch (e) {}
+        loadRelay();
+
+        // Lobideki "Bağlantıyı test et": aktarma sunucusu bu ağdan çalışıyor mu?
+        async function testConnection() {
+            const btn = document.getElementById('btn-online-test');
+            btn.disabled = true;
+            setOnlineStatus('Bağlantı test ediliyor...');
+            await loadRelay();
+            let result = 'none';
+            if (relayReady && typeof RTCPeerConnection !== 'undefined') {
+                result = await new Promise(done => {
+                    let pc;
+                    const end = v => { clearTimeout(t); try { pc.close(); } catch (e) {} done(v); };
+                    const t = setTimeout(() => end('fail'), 10000);
+                    try {
+                        pc = new RTCPeerConnection({ iceServers: onlineConfig.iceServers, iceTransportPolicy: 'relay' });
+                        pc.onicecandidate = e => { if (e.candidate && / typ relay /.test(e.candidate.candidate)) end('ok'); };
+                        pc.createDataChannel('t');
+                        pc.createOffer().then(o => pc.setLocalDescription(o)).catch(() => end('fail'));
+                    } catch (e) { end('fail'); }
+                });
+            }
+            btn.disabled = false;
+            if (result === 'ok') setOnlineStatus('Bağlantı hazır ✓ Mobil veride de oynayabilirsin.');
+            else if (result === 'fail') setOnlineStatus('Aktarma sunucusuna bu ağdan ulaşılamadı.', true);
+            else setOnlineStatus('Aktarma sunucusu henüz ayarlanmamış. Şimdilik iki cihaz da aynı Wi-Fi\'de olmalı.', true);
+        }
 
         function thinkingText() { return onlineMode ? 'Rakibin sırası...' : 'Yapay zeka düşünüyor...'; }
         function oppName() { return onlineMode ? (onlineOppName || 'Rakip') : 'yapay zeka'; }
@@ -1970,7 +2020,7 @@
             catch (e) { onlineFail('Bağlantı başlatılamadı.'); return; }
             onlinePeer = peer;
             onlineTimer = setTimeout(() => {
-                if (onlinePeer === peer && !onlineStarted) onlineFail('Odaya bağlanılamadı. Kodu kontrol et veya tekrar dene.');
+                if (onlinePeer === peer && !onlineStarted) onlineFail(relayReady ? 'Odaya bağlanılamadı. Kodu kontrol et veya tekrar dene.' : 'Odaya bağlanılamadı. Mobil veri doğrudan bağlantıyı engelliyor olabilir; iki cihaz da aynı Wi-Fi\'deyken dene.');
             }, 20000);
             peer.on('open', () => {
                 if (onlinePeer !== peer) return;
