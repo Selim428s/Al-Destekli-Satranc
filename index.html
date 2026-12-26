@@ -30,6 +30,8 @@ h1 { font-size: clamp(60px, 9.5vw, 118px); line-height: .95; font-weight: 900; l
 .dugme { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 64px; padding: 10px 20px; border-radius: 10px; background: #fff; color: var(--koyu); text-decoration: none; font-weight: 700; font-size: clamp(16px, 4.6vw, 18px); }
 .dugme { white-space: nowrap; }
 .dugme small { font-weight: 500; font-size: 14px; text-align: right; }
+.sayi { display: block; font-weight: 700; }
+.sayi[hidden] { display: none; }
 .dugme.benim { background: var(--sari); order: -1; }
 .dugme:hover { background: var(--acik); }
 .dugme.benim:hover { background: #ffc21a; }
@@ -84,8 +86,8 @@ footer .ic { display: flex; flex-wrap: wrap; justify-content: space-between; gap
       <h1>Satranç</h1>
       <p class="soz">Yapay zekaya karşı oyna ya da arkadaşını maça davet et. Ücretsiz.</p>
       <div class="indir">
-        <a class="dugme" id="btn-android" href="Satranc.apk" download>Android için indir <small id="bilgi-android">Android 5+</small></a>
-        <a class="dugme" id="btn-windows" href="Satranc-Kurulum.exe" download>Windows için indir <small id="bilgi-windows">Windows 10/11, 78 MB</small></a>
+        <a class="dugme" id="btn-android" href="Satranc.apk" download>Android için indir <small>Android 5+<b class="sayi" id="sayi-android" hidden></b></small></a>
+        <a class="dugme" id="btn-windows" href="Satranc-Kurulum.exe" download>Windows için indir <small>Windows 10+<b class="sayi" id="sayi-windows" hidden></b></small></a>
       </div>
       <p class="web" id="web"><a href="oyna/">İndirmeden tarayıcıda oyna</a></p>
     </div>
@@ -123,7 +125,7 @@ footer .ic { display: flex; flex-wrap: wrap; justify-content: space-between; gap
         <div>
           <h3>Windows</h3>
           <ol>
-            <li><b>Satranc-Kurulum.exe</b> dosyasını indir ve aç.</li>
+            <li><b>Satranc-Kurulum.exe</b> dosyasını indir (78 MB) ve aç.</li>
             <li>“Windows bilgisayarınızı korudu” yazarsa <b>Ek bilgi</b>’ye, sonra <b>Yine de çalıştır</b>’a bas.</li>
             <li><b>Yükle</b>’ye bas. Masaüstüne Satranç kısayolu gelir.</li>
           </ol>
@@ -148,6 +150,23 @@ $('surum').textContent = 'Sürüm ' + SURUM;
   const ua = navigator.userAgent;
   if (/android/i.test(ua)) $('btn-android').classList.add('benim');
   else if (/windows/i.test(ua)) $('btn-windows').classList.add('benim');
+}
+
+// --- İndirme sayısı (abacus.jasoncameron.dev: yalnızca bir sayı tutar) ---
+// Aynı cihaz aynı sürümde bir kez sayılır. Sayaca ulaşılamazsa sayı gizli kalır, indirme etkilenmez.
+for (const ad of ['android', 'windows']) {
+  const el = $('sayi-' + ad), yol = is => 'https://abacus.jasoncameron.dev/' + is + '/selim428s-satranc/' + ad;
+  const yaz = n => { if (Number.isInteger(n) && n >= 0) { el.textContent = n.toLocaleString('tr-TR') + ' indirme'; el.hidden = false; } };
+  const iste = is => fetch(yol(is), { cache: 'no-store', keepalive: true }).then(async c => {
+    if (c.status === 404 && is === 'get') return yaz(0);   // sayaç ilk indirmede oluşur
+    if (c.ok) yaz((await c.json()).value);
+  }).catch(() => {});
+  iste('get');
+  $('btn-' + ad).addEventListener('click', () => {
+    const iz = 'indirildi-' + ad;
+    try { if (localStorage.getItem(iz) === SURUM) return; localStorage.setItem(iz, SURUM); } catch (e) {}
+    iste('hit');
+  });
 }
 
 // --- Açılıştaki bulmaca: gerçek kurallarla tek hamlede mat ---
