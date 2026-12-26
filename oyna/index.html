@@ -2,6 +2,7 @@
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
+    <script>if (!/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) location.replace('../?uygulama=1');</script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="description" content="Yapay zekaya karşı veya farklı cihazlardaki bir arkadaşınla çevrimiçi oynayabileceğin satranç oyunu.">
     <title>Satranç</title>
@@ -133,6 +134,9 @@
                 <div class="space-y-4 w-full">
                     <button onclick="showScreen('screen-single-menu')" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-semibold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-md px-2 flex items-center justify-center space-x-2">
                         <span>Tek kişi ile oyna (AI ile)</span>
+                    </button>
+                    <button onclick="openCustomSetup()" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-semibold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-md px-2 flex items-center justify-center space-x-2">
+                        <span>Özel maç oluştur</span>
                     </button>
                     <button onclick="openOnlineLobby()" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-semibold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-md">
                         İki kişi ile oyna

@@ -89,7 +89,8 @@ footer .ic { display: flex; flex-wrap: wrap; justify-content: space-between; gap
         <a class="dugme" id="btn-android" href="Satranc.apk" download>Android için indir <small>Android 5+<b class="sayi" id="sayi-android" hidden></b></small></a>
         <a class="dugme" id="btn-windows" href="Satranc-Kurulum.exe" download>Windows için indir <small>Windows 10+<b class="sayi" id="sayi-windows" hidden></b></small></a>
       </div>
-      <p class="web" id="web"><a href="oyna/">İndirmeden tarayıcıda oyna</a></p>
+      <p class="web" id="web" hidden><a href="oyna/">İndirmeden tarayıcıda oyna</a></p>
+      <p class="web" id="web-yok" hidden>Tarayıcıda oynamak yalnızca Apple cihazlarda açık. Cihazına uygun sürümü yukarıdan indir.</p>
     </div>
     <div class="bulmaca">
       <p id="durum" aria-live="polite">Sıra sende: beyazla tek hamlede mat et.</p>
@@ -103,7 +104,7 @@ footer .ic { display: flex; flex-wrap: wrap; justify-content: space-between; gap
     <div class="ic">
       <h2>Tek başına da, arkadaşınla da oynanır</h2>
       <ul>
-        <li><img src="img/oyun.jpg" width="780" height="1440" loading="lazy" alt="Oyundan bir maç ekranı"><h3>Yapay zekaya karşı</h3><p>Üç zorluk seviyesi var. Kazandıkça ELO puanın yükselir. İndirdiğin sürümde taşları istediğin gibi dizip özel maç da kurabilirsin.</p></li>
+        <li><img src="img/oyun.jpg" width="780" height="1440" loading="lazy" alt="Oyundan bir maç ekranı"><h3>Yapay zekaya karşı</h3><p>Üç zorluk seviyesi var. Kazandıkça ELO puanın yükselir. Taşları istediğin gibi dizip özel maç da kurabilirsin.</p></li>
         <li><img src="img/sohbet.jpg" width="780" height="1440" loading="lazy" alt="İki arkadaşın oyun içi sohbeti"><h3>Arkadaşınla, uzaktan</h3><p>Arkadaşını hesap adıyla ekle, sohbet et, maça davet et. Herkes kendi cihazından oynar. Bunun için hesap açmak gerekir.</p></li>
         <li><img src="img/ogretici.jpg" width="780" height="1440" loading="lazy" alt="Taşların nasıl oynandığını anlatan öğretici"><h3>Sıfırdan öğren</h3><p>Hiç bilmiyorsan öğretici taşların nasıl oynandığını adım adım gösterir. Her gün oynadıkça günlük serin büyür.</p></li>
       </ul>
@@ -132,7 +133,7 @@ footer .ic { display: flex; flex-wrap: wrap; justify-content: space-between; gap
         </div>
       </div>
       <p class="not">Oyun henüz mağazalarda olmadığı için Android ve Windows kurulumda uyarı gösterebilir. Dosyayı yalnızca bu sayfadan indir.</p>
-      <p class="not"><b>iPhone:</b> <a href="oyna/">Oyunu Safari’de aç</a>, Paylaş düğmesine bas ve “Ana Ekrana Ekle”yi seç.</p>
+      <p class="not"><b>iPhone ve iPad:</b> Bu sayfayı cihazında Safari’de aç, <b>İndirmeden tarayıcıda oyna</b>’ya bas. Sonra Paylaş düğmesine bas ve “Ana Ekrana Ekle”yi seç.</p>
     </div>
   </section>
 </main>
@@ -150,6 +151,9 @@ $('surum').textContent = 'Sürüm ' + SURUM;
   const ua = navigator.userAgent;
   if (/android/i.test(ua)) $('btn-android').classList.add('benim');
   else if (/windows/i.test(ua)) $('btn-windows').classList.add('benim');
+  // Tarayıcıda oynama yalnızca Apple cihazlarda (iPad kendini Mac olarak tanıtır)
+  if (/iPhone|iPad|iPod|Macintosh/.test(ua)) $('web').hidden = false;
+  else if (/[?&]uygulama=1/.test(location.search)) $('web-yok').hidden = false;
 }
 
 // --- İndirme sayısı (abacus.jasoncameron.dev: yalnızca bir sayı tutar) ---
