@@ -170,6 +170,7 @@
                     <button onclick="openThemePicker('board')" class="w-full py-3.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition border border-emerald-600 text-md">
                         Satranç tahtasını ayarla
                     </button>
+                    <button data-view3d="menu" onclick="toggleView3d()" class="w-full py-3.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition border border-emerald-600 text-md">Maç görünümü: 2D</button>
                     <button id="btn-sound" onclick="toggleSound()" class="w-full py-3.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition border border-emerald-600 text-md">
                         Ses: Açık 🔊
                     </button>
@@ -216,6 +217,7 @@
                     <button onclick="startChessGame()" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition border border-emerald-600 text-lg">
                         Başla
                     </button>
+                    <button data-view3d="menu" onclick="toggleView3d()" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-semibold rounded-xl shadow-lg transition border border-emerald-600 text-md">Maç görünümü: 2D</button>
                     <button onclick="showScreen('screen-difficulty-menu')" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-semibold rounded-xl shadow-lg transition border border-emerald-600 text-md">
                         Zorluğu ayarla
                     </button>
@@ -231,6 +233,7 @@
             <div class="w-full flex justify-between items-center mb-3 bg-gray-900 p-3 rounded-xl border border-gray-800 shadow text-xs">
                 <div id="game-status" class="font-bold text-emerald-400">Oyun Başladı!</div>
                 <div class="flex items-center gap-2">
+                    <button id="btn-view3d" data-view3d="game" onclick="toggleView3d()" class="px-3 py-1 bg-emerald-700 hover:bg-emerald-600 text-white font-bold rounded-lg shadow transition">3D</button>
                     <button id="btn-resign" onclick="onlineResign()" class="hidden px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg shadow transition">Teslim Ol</button>
                     <button id="btn-leave-game" onclick="leaveGameButton()" class="px-3 py-1 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg shadow transition">Menüye Dön</button>
                 </div>
@@ -238,6 +241,10 @@
 
             <div id="chessboard-container" class="board-frame w-full aspect-square bg-emerald-900 p-2 rounded-2xl shadow-2xl border-4 border-emerald-700 relative">
                 <div id="chessboard-grid" class="w-full h-full grid grid-cols-8 grid-rows-8 rounded-lg overflow-hidden shadow-inner"></div>
+                <div id="board3d" class="hidden absolute inset-0 rounded-xl overflow-hidden" style="background:radial-gradient(circle at 50% 35%,#4b5563,#111827 75%)">
+                    <button onclick="V3 && V3.reset()" class="absolute top-2 right-2 px-3 py-2 bg-gray-900 bg-opacity-80 text-gray-100 text-xs font-semibold rounded-lg border border-gray-600">Görünümü sıfırla</button>
+                    <div id="tip3d" class="hidden absolute bottom-2 left-2 right-2 px-3 py-2 bg-gray-900 bg-opacity-90 text-gray-100 text-xs text-center rounded-lg pointer-events-none">Döndürmek için boş yeri sürükle, yakınlaştırmak için iki parmağını veya fare tekerleğini kullan.</div>
+                </div>
             </div>
 
             <div class="w-full mt-3 bg-gray-900 p-3 rounded-xl border border-gray-800 flex justify-between items-center text-xs text-gray-300 shadow">
@@ -1349,6 +1356,7 @@
                 }
             }
             updateGameStatusText();
+            sync3d();
         }
 
         function handleSquareClick(square) {
@@ -3002,6 +3010,339 @@
             } catch (e) {}
         }
 
+        // ====================================================================
+        // 3D GÖRÜNÜM: kurallar aynı kalır, tahta Three.js ile çizilir
+        // ====================================================================
+        const THREE_SRC = 'three.min.js';
+        let view3d = storeGet('chess_3d') === '1';
+        let V3 = null, v3Loading = false;
+
+        function updateView3dButtons() {
+            document.querySelectorAll('[data-view3d]').forEach(b => {
+                b.innerText = b.dataset.view3d === 'game' ? (view3d ? '2D' : '3D') : 'Maç görünümü: ' + (view3d ? '3D' : '2D');
+            });
+        }
+        function toggleView3d() {
+            view3d = !view3d;
+            storeSet('chess_3d', view3d ? '1' : '0');
+            updateView3dButtons();
+            if (chessGame && !document.getElementById('screen-game').classList.contains('hidden')) renderGameBoard();
+        }
+        function view3dFailed(msg) {
+            view3d = false;
+            storeSet('chess_3d', '0');
+            document.getElementById('board3d').classList.add('hidden');
+            document.getElementById('chessboard-grid').style.visibility = '';
+            updateView3dButtons();
+            openModalWithCloseButton(msg);
+        }
+        // renderGameBoard her çalıştığında çağrılır
+        function sync3d() {
+            const box = document.getElementById('board3d');
+            const show = view3d && !!V3;
+            box.classList.toggle('hidden', !show);
+            document.getElementById('chessboard-grid').style.visibility = show ? 'hidden' : '';
+            if (!view3d) return;
+            if (V3) { V3.sync(); return; }
+            if (v3Loading) return;
+            v3Loading = true;
+            const start = () => {
+                v3Loading = false;
+                try { V3 = createBoard3d(box); } catch (e) { V3 = null; view3dFailed('Bu cihaz 3D görünümü desteklemiyor. Maç 2D devam ediyor.'); return; }
+                if (chessGame) sync3d();
+            };
+            if (typeof THREE !== 'undefined') { start(); return; }
+            const s = document.createElement('script');
+            s.src = THREE_SRC;
+            s.onload = start;
+            s.onerror = () => { v3Loading = false; s.remove(); view3dFailed('3D görünüm yüklenemedi. İnternetini kontrol edip tekrar dene.'); };
+            document.head.appendChild(s);
+        }
+
+        // Taş modelleri: her tür tek geometri (telefonlarda hızlı çizilsin diye)
+        function pieceGeometries3d() {
+            const V = (x, y) => new THREE.Vector2(x, y);
+            const lathe = pts => new THREE.LatheGeometry(pts.map(p => V(p[0], p[1])), 28);
+            const at = (g, x, y, z) => { g.translate(x, y, z); return g; };
+            const merge = list => {
+                const pos = [], nor = [];
+                list.forEach(g => {
+                    const n = g.index ? g.toNonIndexed() : g;
+                    pos.push(...n.attributes.position.array); nor.push(...n.attributes.normal.array);
+                });
+                const g = new THREE.BufferGeometry();
+                g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+                g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+                return g;
+            };
+            const base = (r, top) => [[0, 0], [r, 0], [r, .06], [r * .94, .1], [r * .8, .13], [r * .84, .17], [r * .72, .22], [top, .3]];
+            const ball = (r, x, y, z) => at(new THREE.SphereGeometry(r, 18, 12), x, y, z);
+            const out = {};
+            out.p = merge([lathe([...base(.31, .17), [.12, .42], [.105, .52], [.2, .55], [.2, .58], [.1, .61]]), ball(.17, 0, .72, 0)]);
+            const rook = [lathe([...base(.35, .23), [.2, .5], [.2, .66], [.27, .72], [.29, .74], [.29, .84], [.19, .84], [.19, .78], [0, .78]])];
+            for (let i = 0; i < 6; i++) { const b = new THREE.BoxGeometry(.15, .12, .1); b.translate(0, .89, .24); b.rotateY(i * Math.PI / 3); rook.push(b); }
+            out.r = merge(rook);
+            out.b = merge([lathe([...base(.34, .19), [.13, .5], [.11, .68], [.21, .71], [.21, .745], [.13, .78], [.185, .88], [.17, .98], [.1, 1.09], [.03, 1.15]]), ball(.05, 0, 1.18, 0)]);
+            const crown = [lathe([...base(.37, .21), [.14, .56], [.125, .84], [.23, .88], [.23, .92], [.15, .95], [.17, 1.06], [.25, 1.24], [.19, 1.24], [.1, 1.28], [0, 1.31]]), ball(.06, 0, 1.34, 0)];
+            for (let i = 0; i < 8; i++) crown.push(ball(.042, Math.cos(i * Math.PI / 4) * .225, 1.265, Math.sin(i * Math.PI / 4) * .225));
+            out.q = merge(crown);
+            out.k = merge([lathe([...base(.38, .22), [.15, .6], [.135, .92], [.24, .96], [.24, 1.0], [.16, 1.03], [.18, 1.12], [.235, 1.28], [.2, 1.32], [.06, 1.37], [0, 1.37]]),
+                at(new THREE.BoxGeometry(.07, .24, .07), 0, 1.47, 0), at(new THREE.BoxGeometry(.19, .07, .07), 0, 1.49, 0)]);
+            const h = new THREE.Shape();
+            h.moveTo(-.25, .18);
+            h.bezierCurveTo(-.36, .5, -.28, .84, -.07, .99);
+            h.lineTo(-.04, 1.12); h.lineTo(.05, 1.0);
+            h.bezierCurveTo(.15, .96, .22, .87, .27, .77);
+            h.lineTo(.37, .64); h.quadraticCurveTo(.4, .54, .31, .52); h.lineTo(.2, .56);
+            h.quadraticCurveTo(.11, .61, .05, .57);
+            h.bezierCurveTo(.1, .46, .23, .38, .22, .18);
+            h.closePath();
+            const head = new THREE.ExtrudeGeometry(h, { depth: .13, bevelEnabled: true, bevelThickness: .055, bevelSize: .035, bevelSegments: 3, curveSegments: 12 });
+            head.translate(0, .03, -.065);
+            out.n = merge([lathe([...base(.35, .25), [0, .3]]), head, ball(.03, .13, .86, .115), ball(.03, .13, .86, -.115)]);
+            return out;
+        }
+
+        function createBoard3d(box) {
+            const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            const cv = renderer.domElement;
+            cv.style.cssText = 'width:100%;height:100%;display:block;touch-action:none;cursor:pointer';
+            cv.setAttribute('aria-label', '3D satranç tahtası');
+            box.insertBefore(cv, box.firstChild);
+            const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, .1, 60);
+            const col = hex => new THREE.Color(hex).convertSRGBToLinear();
+            const mat = (hex, rough) => new THREE.MeshStandardMaterial({ color: col(hex), roughness: rough, metalness: .04 });
+
+            scene.add(new THREE.HemisphereLight(0xffffff, 0x6b7280, .42));
+            const sun = new THREE.DirectionalLight(0xfff1dc, .72);
+            sun.position.set(-5, 10, 4);
+            sun.castShadow = true;
+            sun.shadow.mapSize.set(1024, 1024);
+            Object.assign(sun.shadow.camera, { left: -6.5, right: 6.5, top: 6.5, bottom: -6.5, near: 1, far: 25 });
+            sun.shadow.bias = -.0008; sun.shadow.normalBias = .02;
+            const fill = new THREE.DirectionalLight(0xdfe9ff, .22);
+            fill.position.set(6, 5, -5);
+            scene.add(sun, fill);
+
+            // Tahta
+            const mLight = mat('#ebecd0', .6), mDark = mat('#739552', .6), mFrame = mat('#064e3b', .55);
+            const sqGeo = new THREE.BoxGeometry(1, .16, 1);
+            for (let r = 1; r <= 8; r++) for (let f = 0; f < 8; f++) {
+                const m = new THREE.Mesh(sqGeo, (f + r) % 2 ? mDark : mLight);
+                m.position.set(f - 3.5, -.08, 4.5 - r);
+                m.receiveShadow = true;
+                scene.add(m);
+            }
+            const frame = new THREE.Mesh(new THREE.BoxGeometry(9, .34, 9), mFrame);
+            frame.position.y = -.2;
+            frame.receiveShadow = true;
+            scene.add(frame);
+            const labels = new THREE.Group();
+            scene.add(labels);
+            const label = (ch, x, z, rot) => {
+                const c = document.createElement('canvas'); c.width = c.height = 64;
+                const g = c.getContext('2d');
+                g.font = '700 46px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
+                g.fillText(ch, 32, 35);
+                const m = new THREE.Mesh(new THREE.PlaneGeometry(.4, .4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: .85, depthWrite: false }));
+                m.rotation.set(-Math.PI / 2, 0, rot);
+                m.position.set(x, -.02, z);
+                labels.add(m);
+            };
+            const drawLabels = () => {
+                labels.children.slice().forEach(m => { m.material.map.dispose(); m.material.dispose(); m.geometry.dispose(); labels.remove(m); });
+                const s = playerColor === 'w' ? 1 : -1, rot = s === 1 ? 0 : Math.PI;
+                for (let i = 0; i < 8; i++) { label('ABCDEFGH'[i], i - 3.5, 4.25 * s, rot); label(String(i + 1), -4.25 * s, 3.5 - i, rot); }
+            };
+
+            const geo = pieceGeometries3d(), mats = { w: mat('#fff3dc', .4), b: mat('#3b3b45', .36) };
+            const pos = sq => ({ x: sq.charCodeAt(0) - 100.5, z: 4.5 - Number(sq[1]) });
+            const pieces = {};         // kare -> taş
+            const anims = new Set();
+            const marks = new THREE.Group();
+            scene.add(marks);
+            const mSel = new THREE.MeshBasicMaterial({ color: col('#ffb300'), transparent: true, opacity: .7, depthWrite: false });
+            const mMove = new THREE.MeshBasicMaterial({ color: col('#e8590c'), transparent: true, opacity: .9, depthWrite: false });
+            const gSel = new THREE.PlaneGeometry(1, 1), gDot = new THREE.CircleGeometry(.17, 24), gRing = new THREE.RingGeometry(.39, .49, 32);
+
+            const make = (sq, key) => {
+                const color = key[0], type = key[1], m = new THREE.Mesh(geo[type], mats[color]), p = pos(sq);
+                m.castShadow = true; m.receiveShadow = true;
+                m.position.set(p.x, 0, p.z);
+                if (type === 'n') m.rotation.y = (color === 'w' ? Math.PI / 2 : -Math.PI / 2) + .65;
+                m.userData = { key: key, sq: sq };
+                scene.add(m);
+                return m;
+            };
+            const go = (m, sq) => {
+                const p = pos(sq), dx = p.x - m.position.x, dz = p.z - m.position.z, d = Math.hypot(dx, dz);
+                anims.forEach(a => { if (a.m === m) anims.delete(a); });
+                m.userData.sq = sq;
+                if (d < .001 && Math.abs(m.position.y) < .001) return;
+                anims.add({ m: m, t0: 0, ms: Math.min(420, 180 + d * 60), from: m.position.clone(), to: p, hop: m.userData.key[1] === 'n' ? .9 : (m.position.y > .05 ? 0 : .12) });
+            };
+            const vanish = m => { anims.forEach(a => { if (a.m === m) anims.delete(a); }); m.userData.sq = null; anims.add({ m: m, t0: 0, ms: 260, out: true }); };
+
+            // --- Kamera ---
+            const cam = { th: 0, ph: .74, r: 17.6 };
+            let camSide = null, dirty = false, dead = false, size = 0;
+            const placeCam = () => {
+                camera.position.set(Math.sin(cam.th) * Math.sin(cam.ph) * cam.r, Math.cos(cam.ph) * cam.r, Math.cos(cam.th) * Math.sin(cam.ph) * cam.r);
+                camera.lookAt(0, -.1, 0);
+            };
+            const resetCam = () => { cam.th = playerColor === 'w' ? 0 : Math.PI; cam.ph = .74; cam.r = 17.6; placeCam(); draw(); };
+
+            const fit = () => {
+                const w = Math.round(cv.clientWidth), h = Math.round(cv.clientHeight);
+                if (!w || !h) return false;
+                if (size !== w * 10000 + h) { size = w * 10000 + h; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+                return true;
+            };
+            const frameFn = now => {
+                dirty = false;
+                if (dead || !fit()) return;
+                anims.forEach(a => {
+                    if (!a.t0) a.t0 = now;
+                    const k = Math.min(1, (now - a.t0) / a.ms), e = k * k * (3 - 2 * k);
+                    if (a.out) { a.m.scale.setScalar(Math.max(.001, 1 - e)); if (k >= 1) scene.remove(a.m); }
+                    else a.m.position.set(a.from.x + (a.to.x - a.from.x) * e, a.from.y * (1 - e) + Math.sin(Math.PI * e) * a.hop, a.from.z + (a.to.z - a.from.z) * e);
+                    if (k >= 1) anims.delete(a);
+                });
+                renderer.render(scene, camera);
+                if (anims.size) draw();
+            };
+            const draw = () => { if (!dirty) { dirty = true; requestAnimationFrame(frameFn); } };
+
+            const theme = () => {
+                const st = getComputedStyle(document.documentElement), v = n => st.getPropertyValue(n).trim();
+                [[mLight, '--sq-light'], [mDark, '--sq-dark'], [mFrame, '--frame-bg']].forEach(([m, n]) => { if (v(n)) m.color.copy(col(v(n))); });
+                draw();
+            };
+
+            const sync = () => {
+                if (camSide !== playerColor) { camSide = playerColor; drawLabels(); resetCam(); }
+                const want = {};
+                chessGame.board().forEach((row, r) => row.forEach((p, c) => { if (p) want['abcdefgh'[c] + (8 - r)] = p.color + p.type; }));
+                const gone = [], fresh = [];
+                Object.keys(pieces).forEach(sq => { if (want[sq] !== pieces[sq].userData.key) gone.push(sq); });
+                Object.keys(want).forEach(sq => { if (!pieces[sq] || pieces[sq].userData.key !== want[sq]) fresh.push(sq); });
+                if (gone.length + fresh.length > 5) {          // yeni maç: baştan diz
+                    anims.forEach(a => { if (a.out) scene.remove(a.m); });
+                    anims.clear();
+                    Object.keys(pieces).forEach(sq => { scene.remove(pieces[sq]); delete pieces[sq]; });
+                    Object.keys(want).forEach(sq => { pieces[sq] = make(sq, want[sq]); });
+                } else {
+                    const loose = gone.map(sq => { const m = pieces[sq]; delete pieces[sq]; return m; });
+                    fresh.forEach(sq => {
+                        const i = loose.findIndex(m => m.userData.key === want[sq]);
+                        if (i >= 0) pieces[sq] = loose.splice(i, 1)[0]; else pieces[sq] = make(sq, want[sq]);
+                    });
+                    loose.forEach(vanish);
+                    Object.keys(pieces).forEach(sq => go(pieces[sq], sq));
+                }
+                marks.children.slice().forEach(m => marks.remove(m));
+                const mark = (sq, g, m, y) => { const o = new THREE.Mesh(g, m), p = pos(sq); o.rotation.x = -Math.PI / 2; o.position.set(p.x, y, p.z); marks.add(o); };
+                if (selectedSquare) mark(selectedSquare, gSel, mSel, .006);
+                possibleMoves.forEach(sq => mark(sq, want[sq] ? gRing : gDot, mMove, .01));
+                draw();
+            };
+
+            // --- Dokunma: taşa basıp sürükle = oyna, boş yere basıp sürükle = döndür, iki parmak = yakınlaştır ---
+            const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
+            const aim = e => { const b = cv.getBoundingClientRect(); ray.setFromCamera({ x: (e.clientX - b.left) / b.width * 2 - 1, y: 1 - (e.clientY - b.top) / b.height * 2 }, camera); };
+            const groundSq = () => {
+                if (!ray.ray.intersectPlane(ground, hit)) return null;
+                const f = Math.floor(hit.x + 4), r = Math.floor(4 - hit.z);
+                return f >= 0 && f < 8 && r >= 0 && r < 8 ? 'abcdefgh'[f] + (r + 1) : null;
+            };
+            const pieceSq = () => { const h = ray.intersectObjects(Object.values(pieces))[0]; return h ? h.object.userData.sq : null; };
+            // Öndeki uzun taş arkadaki kareyi kapatıyorsa oynanabilir kare öncelikli
+            const pick = e => {
+                aim(e);
+                const p = pieceSq(), g = groundSq();
+                if (p && possibleMoves.includes(p)) return p;
+                if (g && possibleMoves.includes(g)) return g;
+                return p || g;
+            };
+            const mine = sq => { const p = sq && chessGame.get(sq); return !!p && p.color === playerColor && chessGame.turn() === playerColor && !chessGame.game_over() && !onlineEnded; };
+            const touch = new Map();
+            let act = null, pinch = 0;
+            const dist = () => { const [a, b] = [...touch.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+            const dropBack = () => { if (act && act.drag) { const m = act.drag; act = null; if (pieces[m.userData.sq] === m) go(m, m.userData.sq); draw(); } act = null; };
+
+            cv.addEventListener('pointerdown', e => {
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                touch.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+                if (touch.size === 2) { dropBack(); pinch = dist(); return; }
+                if (touch.size > 2) return;
+                const sq = pick(e);
+                act = { id: e.pointerId, x: e.clientX, y: e.clientY, sq: sq, own: mine(sq) && !possibleMoves.includes(sq), moved: false, drag: null };
+            });
+            cv.addEventListener('pointermove', e => {
+                const t = touch.get(e.pointerId);
+                if (!t) return;
+                const dx = e.clientX - t.x, dy = e.clientY - t.y;
+                t.x = e.clientX; t.y = e.clientY;
+                if (touch.size === 2) { const d = dist(); if (pinch > 0 && d > 0) { cam.r = Math.max(8, Math.min(22, cam.r * pinch / d)); placeCam(); draw(); } pinch = d; return; }
+                if (!act || act.id !== e.pointerId) return;
+                if (!act.moved) {
+                    if (Math.hypot(e.clientX - act.x, e.clientY - act.y) < 8) return;
+                    act.moved = true;
+                    if (act.own && mine(act.sq) && pieces[act.sq]) {
+                        if (selectedSquare !== act.sq) handleSquareClick(act.sq);
+                        act.drag = pieces[act.sq];
+                        anims.forEach(a => { if (a.m === act.drag) anims.delete(a); });
+                    }
+                }
+                if (act.drag) {
+                    aim(e);
+                    if (ray.ray.intersectPlane(ground, hit)) { act.drag.position.set(Math.max(-4.4, Math.min(4.4, hit.x)), .35, Math.max(-4.4, Math.min(4.4, hit.z))); draw(); }
+                } else {
+                    cam.th -= dx * .009;
+                    cam.ph = Math.max(.08, Math.min(1.32, cam.ph - dy * .007));
+                    placeCam(); draw();
+                }
+            });
+            const up = e => {
+                const had = touch.delete(e.pointerId);
+                if (!had || !act || act.id !== e.pointerId) return;
+                if (e.type === 'pointercancel') { dropBack(); return; }
+                const a = act;
+                if (!a.moved) { act = null; if (a.sq) handleSquareClick(a.sq); return; }
+                if (!a.drag) { act = null; return; }
+                aim(e);
+                const to = groundSq();
+                act = null;
+                if (to && to !== a.sq && possibleMoves.includes(to)) handleSquareClick(to);
+                sync();
+            };
+            cv.addEventListener('pointerup', up);
+            cv.addEventListener('pointercancel', up);
+            cv.addEventListener('contextmenu', e => e.preventDefault());
+            cv.addEventListener('wheel', e => { e.preventDefault(); cam.r = Math.max(8, Math.min(22, cam.r * (e.deltaY > 0 ? 1.08 : .93))); placeCam(); draw(); }, { passive: false });
+            cv.addEventListener('webglcontextlost', e => {
+                e.preventDefault();
+                dead = true; V3 = null; cv.remove();
+                if (view3d) view3dFailed('3D görünüm kapandı. Maç 2D devam ediyor.');
+            });
+            window.addEventListener('resize', draw);
+            if (typeof ResizeObserver !== 'undefined') new ResizeObserver(draw).observe(box);
+
+            if (!storeGet('chess_3d_ipucu')) {
+                storeSet('chess_3d_ipucu', '1');
+                const tip = document.getElementById('tip3d');
+                tip.classList.remove('hidden');
+                setTimeout(() => tip.classList.add('hidden'), 7000);
+            }
+            theme();
+            return { sync: sync, theme: theme, reset: resetCam, _: { cam: cam, pieces: pieces, anims: anims, camera: camera, pos: pos, cv: cv } };
+        }
+
         // --- Uygulama teması: menüler ve arayüz renkleri ---
         const APP_THEMES = {
             emerald: { name: 'Zümrüt',     h: 160, s: '80%' },
@@ -3041,6 +3382,7 @@
             st.setProperty('--frame-border', th.border);
             st.setProperty('--hl-dark', th.hlDark);
             st.setProperty('--hl-light', th.hlLight);
+            if (V3) V3.theme();
         }
 
         function renderThemeList() {
@@ -3246,6 +3588,7 @@
             updateSoundButton();
             updateUserBadgeDisplay();
             renderStreak();
+            updateView3dButtons();
             friendsInit();
             pushStreakToPhone(false);
             setInterval(renderStreak, 60000);   // gece yarısı geçince kart yenilensin

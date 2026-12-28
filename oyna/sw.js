@@ -1,6 +1,6 @@
 // Sürüm numarasını her güncellemede değiştir
-const CACHE = 'satranc-pwa-1.10.0c';
-const ASSETS = ['./', './index.html', './tailwind.css', './chess.js', './peerjs.min.js', './manifest.webmanifest',
+const CACHE = 'satranc-pwa-1.11.0';
+const ASSETS = ['./', './index.html', './tailwind.css', './chess.js', './peerjs.min.js', './three.min.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
