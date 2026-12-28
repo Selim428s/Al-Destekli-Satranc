@@ -1258,6 +1258,7 @@
         }
 
         function exitGameToMenu() {
+            clearTimeout(mateTimer);
             clearTimeout(aiTimer);
             onlineCleanup();
             showScreen('screen-main-menu');
@@ -1266,6 +1267,7 @@
         function startChessGame(customFen, customPlayerColor) {
             eloApplied = false;
             clearTimeout(aiTimer);
+            clearTimeout(mateTimer);
             matchStartFen = (typeof customFen === 'string') ? customFen : null;
             chessGame = matchStartFen ? new Chess(matchStartFen) : new Chess();
             playerColor = (customPlayerColor === 'w' || customPlayerColor === 'b') ? customPlayerColor : (Math.random() < 0.5 ? 'w' : 'b');
@@ -1725,11 +1727,13 @@
             }
         }
 
+        let mateTimer = null;
         function triggerGameOverModal(titleText, descText, noStreak) {
             const stEl = document.getElementById('game-over-streak');
             const firstToday = !noStreak && markStreak();
             stEl.innerText = noStreak ? '' : (firstToday ? '🔥 Günlük serin ' + streakNow() + ' gün oldu!' : '🔥 Günlük seri: ' + streakNow() + ' gün (bugünlük tamam)');
-            setTimeout(() => playSound(matchResultType), 450);
+            const slowEnd = view3d && !!V3 && chessGame.in_checkmate();
+            if (!slowEnd) setTimeout(() => playSound(matchResultType), 450);
             const eloEl = document.getElementById('game-over-elo');
             const againBtn = document.getElementById('btn-play-again');
             if (againBtn) {
@@ -1755,8 +1759,10 @@
             }
             document.getElementById('game-over-title').innerText = titleText;
             document.getElementById('game-over-desc').innerText = descText;
-            document.getElementById('game-over-modal').classList.remove('hidden');
-            if (onlineMode) onlineRematchLabel();
+            // 3D'de mat olunca pencere, şahın kırılması görüldükten sonra açılır
+            clearTimeout(mateTimer);
+            const showEnd = () => { document.getElementById('game-over-modal').classList.remove('hidden'); if (onlineMode) onlineRematchLabel(); };
+            if (slowEnd) mateTimer = setTimeout(() => { playSound(matchResultType); showEnd(); }, 3600); else showEnd();
         }
 
         // Aynı zorlukta yeni maç: renkler rastgele (özel maçsa aynı başlangıç konumu)
@@ -3189,12 +3195,13 @@
 
             // --- Kamera ---
             const cam = { th: 0, ph: .74, r: 17.6 };
+            const look = { x: 0, z: 0 };
             let camSide = null, dirty = false, dead = false, size = 0;
             const placeCam = () => {
-                camera.position.set(Math.sin(cam.th) * Math.sin(cam.ph) * cam.r, Math.cos(cam.ph) * cam.r, Math.cos(cam.th) * Math.sin(cam.ph) * cam.r);
-                camera.lookAt(0, -.1, 0);
+                camera.position.set(look.x + Math.sin(cam.th) * Math.sin(cam.ph) * cam.r, Math.cos(cam.ph) * cam.r, look.z + Math.cos(cam.th) * Math.sin(cam.ph) * cam.r);
+                camera.lookAt(look.x, -.1, look.z);
             };
-            const resetCam = () => { cam.th = playerColor === 'w' ? 0 : Math.PI; cam.ph = .74; cam.r = 17.6; placeCam(); draw(); };
+            const resetCam = () => { look.x = look.z = 0; if (crash) crash.held = true; cam.th = playerColor === 'w' ? 0 : Math.PI; cam.ph = .74; cam.r = 17.6; placeCam(); draw(); };
 
             const fit = () => {
                 const w = Math.round(cv.clientWidth), h = Math.round(cv.clientHeight);
@@ -3212,10 +3219,203 @@
                     else a.m.position.set(a.from.x + (a.to.x - a.from.x) * e, a.from.y * (1 - e) + Math.sin(Math.PI * e) * a.hop, a.from.z + (a.to.z - a.from.z) * e);
                     if (k >= 1) anims.delete(a);
                 });
+                if (crash && !crash.done) crashStep(now);
                 renderer.render(scene, camera);
-                if (anims.size) draw();
+                if (anims.size || (crash && !crash.done)) draw();
             };
             const draw = () => { if (!dirty) { dirty = true; requestAnimationFrame(frameFn); } };
+
+            // --- Mat: yenilen şah parçalara ayrılır (kendi küçük katı cisim fiziğimiz) ---
+            let crash = null;          // { fen, king, sq, t, bodies, done }
+            const KING_H = { p: .9, r: .95, n: 1.15, b: 1.2, q: 1.4, k: 1.6 };
+            const rnd = (a, b) => a + Math.random() * (b - a);
+            const shardGeo = (tris) => {               // tris: [a,b,c, yönNormal | [na,nb,nc], renk]
+                const P = [], N = [], C = [], c = new THREE.Vector3();
+                tris.forEach(t => { c.add(t[0]).add(t[1]).add(t[2]); });
+                c.multiplyScalar(1 / (tris.length * 3));
+                const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), fn = new THREE.Vector3();
+                tris.forEach(([a, b, d, n, k]) => {
+                    fn.crossVectors(e1.subVectors(b, a), e2.subVectors(d, a));
+                    if (fn.lengthSq() < 1e-12) return;
+                    fn.normalize();
+                    let ns = Array.isArray(n) ? n : null;
+                    if (fn.dot(ns ? ns[0] : n) < 0) { [b, d] = [d, b]; fn.negate(); if (ns) ns = [ns[0], ns[2], ns[1]]; }
+                    [a, b, d].forEach((v, i) => { const m = ns ? ns[i] : fn; P.push(v.x - c.x, v.y - c.y, v.z - c.z); N.push(m.x, m.y, m.z); C.push(k, k, k); });
+                });
+                const g = new THREE.BufferGeometry();
+                g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+                g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+                g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+                return { g: g, c: c };
+            };
+            const kingShards = inner => {
+                const prof = [[.38, 0], [.38, .06], [.357, .1], [.304, .13], [.319, .17], [.274, .22], [.22, .3], [.15, .6], [.135, .92], [.24, .96], [.24, 1], [.16, 1.03], [.18, 1.12], [.235, 1.28], [.2, 1.32], [.06, 1.37]];
+                const rad = y => { for (let i = 1; i < prof.length; i++) if (y <= prof[i][1]) { const a = prof[i - 1], b = prof[i]; return a[0] + (b[0] - a[0]) * Math.max(0, (y - a[1]) / (b[1] - a[1])); } return .06; };
+                const cuts = [0, .24, .52, .86, 1.09, 1.37], split = [5, 3, 3, 4, 3], out = [];
+                const waves = cuts.map((y, i) => { const p = rnd(0, 6), q = rnd(0, 6), on = i > 0 && i < cuts.length - 1; return th => on ? y + .045 * Math.sin(2 * th + p) + .025 * Math.sin(5 * th + q) : y; });
+                split.forEach((n, k) => {
+                    const off = rnd(0, 6), edge = [];
+                    for (let i = 0; i < n; i++) { const a = off + (i + rnd(-.18, .18)) * 2 * Math.PI / n, s = rnd(0, 6); edge.push(t => a + .16 * Math.sin(5 * t + s)); }
+                    for (let i = 0; i < n; i++) {
+                        const A = edge[i], B = i + 1 < n ? edge[i + 1] : t => edge[0](t) + 2 * Math.PI, U = 8, T = 9, tris = [];
+                        const pt = [], nr = [], ax = [];
+                        for (let t = 0; t <= T; t++) {
+                            const f = t / T; pt.push([]); nr.push([]);
+                            ax.push(new THREE.Vector3(0, cuts[k] + (cuts[k + 1] - cuts[k]) * f, 0));
+                            for (let u = 0; u <= U; u++) {
+                                const th = A(f) + (B(f) - A(f)) * u / U, y = waves[k](th) + (waves[k + 1](th) - waves[k](th)) * f, r = rad(y), dr = (rad(y + .012) - rad(y - .012)) / .024;
+                                pt[t].push(new THREE.Vector3(Math.cos(th) * r, y, Math.sin(th) * r));
+                                nr[t].push(new THREE.Vector3(Math.cos(th), -dr, Math.sin(th)).normalize());
+                            }
+                        }
+                        const quad = (a, b, c, d, n1, n2, n3, n4) => { tris.push([a, b, c, [n1, n2, n3], 1], [b, d, c, [n2, n4, n3], 1]); };
+                        for (let t = 0; t < T; t++) {
+                            for (let u = 0; u < U; u++) quad(pt[t][u], pt[t][u + 1], pt[t + 1][u], pt[t + 1][u + 1], nr[t][u], nr[t][u + 1], nr[t + 1][u], nr[t + 1][u + 1]);
+                            [[0, 1], [U, -1]].forEach(([u, s]) => {       // yan kırık yüzeyler
+                                const p = pt[t][u], nn = new THREE.Vector3(p.z * s, 0, -p.x * s);
+                                tris.push([ax[t], p, ax[t + 1], nn, inner], [p, pt[t + 1][u], ax[t + 1], nn, inner]);
+                            });
+                        }
+                        for (let u = 0; u < U; u++) {
+                            tris.push([ax[0], pt[0][u], pt[0][u + 1], new THREE.Vector3(0, -1, 0), inner]);
+                            tris.push([ax[T], pt[T][u], pt[T][u + 1], new THREE.Vector3(0, 1, 0), inner]);
+                        }
+                        out.push(shardGeo(tris));
+                    }
+                });
+                const box3 = (w, h, d, y) => {
+                    const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(), p = g.attributes.position, m = g.attributes.normal, l = [];
+                    const v = i => new THREE.Vector3(p.getX(i), p.getY(i) + y, p.getZ(i));
+                    for (let i = 0; i < p.count; i += 3) l.push([v(i), v(i + 1), v(i + 2), new THREE.Vector3(m.getX(i), m.getY(i), m.getZ(i)), 1]);
+                    return l;
+                };
+                out.push(shardGeo([...box3(.07, .24, .07, 1.47), ...box3(.19, .07, .07, 1.49)]));      // tepedeki haç bütün kopar
+                for (let i = 0; i < 16; i++) {                                                           // kırıntılar
+                    const s = rnd(.025, .055), y = rnd(.25, 1.25), th = rnd(0, 6.28), q = [0, 1, 2, 3].map(j => new THREE.Vector3(Math.cos(th) * .1 + rnd(-s, s), y + (j === 3 ? s : rnd(-s, 0)), Math.sin(th) * .1 + rnd(-s, s)));
+                    const m = q[0].clone().add(q[1]).add(q[2]).add(q[3]).multiplyScalar(.25);
+                    out.push(shardGeo([[0, 1, 2], [0, 1, 3], [1, 2, 3], [0, 2, 3]].map(f => [q[f[0]], q[f[1]], q[f[2]], q[f[0]].clone().add(q[f[1]]).add(q[f[2]]).multiplyScalar(1 / 3).sub(m), inner])));
+                }
+                return out;
+            };
+            const burst = () => {
+                const k = crash.king, white = k.userData.key[0] === 'w', x = k.position.x, z = k.position.z;
+                const m = mats[k.userData.key[0]].clone();
+                m.vertexColors = true;
+                crash.mat = m;
+                k.visible = false;
+                // Darbe yönü: matı yapan taştan şaha doğru
+                const h = chessGame.history({ verbose: true }), last = h[h.length - 1], from = last ? pos(last.to) : { x: 0, z: 0 };
+                let dx = x - from.x, dz = z - from.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
+                crash.bodies = kingShards(white ? .72 : 2.4).map(s => {
+                    const o = new THREE.Mesh(s.g, m), p = s.g.attributes.position, pts = [];
+                    o.castShadow = o.receiveShadow = true;
+                    o.position.set(x + s.c.x, s.c.y, z + s.c.z);
+                    scene.add(o);
+                    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {      // 26 yöndeki uç noktalar
+                        if (!a && !b && !c) continue;
+                        let best = -1e9, bi = 0;
+                        for (let i = 0; i < p.count; i++) { const v = p.getX(i) * a + p.getY(i) * b + p.getZ(i) * c; if (v > best + 1e-6) { best = v; bi = i; } }
+                        const v = new THREE.Vector3().fromBufferAttribute(p, bi);
+                        if (!pts.some(q => q.distanceToSquared(v) < 1e-6)) pts.push(v);
+                    }
+                    const r = pts.reduce((t, q) => t + q.length(), 0) / pts.length, l = Math.hypot(s.c.x, s.c.z) || 1, out = rnd(.7, 1.9), up = s.c.y;
+                    return {
+                        o: o, pts: pts, r: r, inv: 1 / (.4 * r * r), still: 0, sleep: false,
+                        v: new THREE.Vector3(s.c.x / l * out + dx * rnd(.3, 1.5) * (.4 + up), rnd(.4, 1.4) + up * 1.5, s.c.z / l * out + dz * rnd(.3, 1.5) * (.4 + up)),
+                        w: new THREE.Vector3(rnd(-7, 7), rnd(-7, 7), rnd(-7, 7))
+                    };
+                });
+                if (soundOn) { for (let i = 0; i < 8; i++) playClick(i * .035 + rnd(0, .03), rnd(.25, .8), rnd(1100, 3400)); }
+                if (navigator.vibrate) { try { navigator.vibrate(60); } catch (e) {} }
+            };
+            const rv = new THREE.Vector3(), cvl = new THREE.Vector3(), imp = new THREE.Vector3(), qd = new THREE.Quaternion();
+            const physics = dt => {
+                const bs = crash.bodies;
+                bs.forEach(b => {
+                    if (b.sleep) return;
+                    const p = b.o.position;
+                    b.v.y -= 11 * dt;
+                    p.addScaledVector(b.v, dt);
+                    const w = b.w.length();
+                    if (w > 1e-4) b.o.quaternion.premultiply(qd.setFromAxisAngle(rv.copy(b.w).multiplyScalar(1 / w), w * dt)).normalize();
+                    // Tahta yüzeyi
+                    let deep = 0, hits = 0;
+                    b.pts.forEach(q => {
+                        rv.copy(q).applyQuaternion(b.o.quaternion);
+                        const y = p.y + rv.y;
+                        if (y > 0 || y < -.3 || Math.abs(p.x + rv.x) > 4.5 || Math.abs(p.z + rv.z) > 4.5) return;
+                        hits++;
+                        deep = Math.max(deep, -y);
+                        cvl.crossVectors(b.w, rv).add(b.v);
+                        const vn = cvl.y;
+                        if (vn >= 0) return;
+                        if (vn < -1.6 && crash.clicks < 14 && soundOn) { crash.clicks++; playClick(0, Math.min(.35, -vn * .07), rnd(1500, 3000)); }
+                        const j = -(1 + (vn < -.7 ? .32 : 0)) * vn / (1 + (rv.x * rv.x + rv.z * rv.z) * b.inv);
+                        const vt = Math.hypot(cvl.x, cvl.z), jt = vt > 1e-5 ? Math.min(.5 * j, vt / (1 + rv.lengthSq() * b.inv)) / vt : 0;
+                        imp.set(-cvl.x * jt, j, -cvl.z * jt);
+                        b.v.add(imp);
+                        b.w.addScaledVector(cvl.crossVectors(rv, imp), b.inv);
+                    });
+                    const tire = 1 + Math.max(0, crash.t - 1.6) * 3;       // zamanla yorulup dururlar
+                    if (hits) { p.y += deep * .6; b.v.multiplyScalar(Math.max(0, 1 - .6 * tire * dt)); b.w.multiplyScalar(Math.max(0, 1 - 2.2 * tire * dt)); }
+                    // Öteki taşlara çarpınca seker
+                    Object.keys(pieces).forEach(sq => {
+                        const m = pieces[sq];
+                        if (m === crash.king || p.y > KING_H[m.userData.key[1]]) return;
+                        const ex = p.x - m.position.x, ez = p.z - m.position.z, d = Math.hypot(ex, ez), min = (p.y < .3 ? .34 : .2) + b.r * .7;
+                        if (d >= min || d < 1e-5) return;
+                        const nx = ex / d, nz = ez / d, vn = b.v.x * nx + b.v.z * nz;
+                        p.x += nx * (min - d) * .5; p.z += nz * (min - d) * .5;
+                        if (vn < 0) { b.v.x -= 1.35 * vn * nx; b.v.z -= 1.35 * vn * nz; }
+                    });
+                    b.still = hits && b.v.lengthSq() < .02 && b.w.length() * b.r < .13 ? b.still + dt : 0;
+                    if (b.still > .35) b.sleep = true;
+                    if (p.y < -9) { b.sleep = true; b.o.visible = false; }
+                });
+                // Parçalar birbirini iter
+                if (crash.t > .4) for (let i = 0; i < bs.length; i++) for (let k = i + 1; k < bs.length; k++) {
+                    const a = bs[i], b = bs[k];
+                    if (a.sleep && b.sleep) continue;
+                    rv.subVectors(b.o.position, a.o.position);
+                    const d = rv.length(), min = (a.r + b.r) * .62;
+                    if (d >= min || d < 1e-5) continue;
+                    rv.multiplyScalar(1 / d);
+                    const vn = cvl.subVectors(b.v, a.v).dot(rv), push = Math.min(.004, (min - d) * .2);
+                    a.o.position.addScaledVector(rv, -push); b.o.position.addScaledVector(rv, push);
+                    if (vn < 0) { a.v.addScaledVector(rv, vn * .55); b.v.addScaledVector(rv, -vn * .55); if (vn < -.25) a.sleep = b.sleep = false; }
+                }
+            };
+            const crashStep = now => {
+                const c = crash, dt = Math.min(.034, c.last ? (now - c.last) / 1000 : 0);
+                c.last = now;
+                if (!c.bodies) {
+                    if ([...anims].some(a => !a.out)) return;          // önce mat yapan taş yerine otursun
+                    c.wait += dt;
+                    const k = Math.min(1, c.wait / .45), p = pos(c.sq);
+                    c.king.position.set(p.x + Math.sin(c.wait * 95) * .022 * k, 0, p.z + Math.cos(c.wait * 80) * .022 * k);
+                    if (c.wait >= .45) burst();
+                } else {
+                    c.t += dt;
+                    c.acc += dt * (c.t < .45 ? .4 : 1);              // ilk an ağır çekim
+                    while (c.acc >= 1 / 120) { physics(1 / 120); c.acc -= 1 / 120; }
+                    if (c.t > 7 || c.bodies.every(b => b.sleep)) c.done = true;
+                }
+                if (c.zoom < 1 && !c.held) {
+                    c.zoom = Math.min(1, c.zoom + dt / 1.1);
+                    const e = c.zoom * c.zoom * (3 - 2 * c.zoom), p = pos(c.sq);
+                    look.x = p.x * .75 * e; look.z = p.z * .75 * e;
+                    cam.r = c.r0 + (Math.min(c.r0, 10.5) - c.r0) * e;
+                    placeCam();
+                }
+            };
+            const mend = () => {                                       // yeni maç: her şeyi eski haline getir
+                if (!crash) return;
+                (crash.bodies || []).forEach(b => { scene.remove(b.o); b.o.geometry.dispose(); });
+                if (crash.mat) crash.mat.dispose();
+                crash.king.visible = true;
+                crash = null;
+                resetCam();
+            };
 
             const theme = () => {
                 const st = getComputedStyle(document.documentElement), v = n => st.getPropertyValue(n).trim();
@@ -3224,6 +3424,7 @@
             };
 
             const sync = () => {
+                if (crash && crash.fen !== chessGame.fen()) mend();
                 if (camSide !== playerColor) { camSide = playerColor; drawLabels(); resetCam(); }
                 const want = {};
                 chessGame.board().forEach((row, r) => row.forEach((p, c) => { if (p) want['abcdefgh'[c] + (8 - r)] = p.color + p.type; }));
@@ -3248,6 +3449,10 @@
                 const mark = (sq, g, m, y) => { const o = new THREE.Mesh(g, m), p = pos(sq); o.rotation.x = -Math.PI / 2; o.position.set(p.x, y, p.z); marks.add(o); };
                 if (selectedSquare) mark(selectedSquare, gSel, mSel, .006);
                 possibleMoves.forEach(sq => mark(sq, want[sq] ? gRing : gDot, mMove, .01));
+                if (!crash && chessGame.in_checkmate()) {
+                    const sq = Object.keys(want).find(q => want[q] === chessGame.turn() + 'k');
+                    crash = { fen: chessGame.fen(), king: pieces[sq], sq: sq, wait: 0, t: 0, acc: 0, last: 0, bodies: null, clicks: 0, zoom: 0, r0: cam.r, held: false, done: false };
+                }
                 draw();
             };
 
@@ -3278,6 +3483,7 @@
                 if (e.pointerType === 'mouse' && e.button !== 0) return;
                 touch.set(e.pointerId, { x: e.clientX, y: e.clientY });
                 try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+                if (crash) crash.held = true;                         // kullanıcı kamerayı eline aldı
                 if (touch.size === 2) { dropBack(); pinch = dist(); return; }
                 if (touch.size > 2) return;
                 const sq = pick(e);
@@ -3340,7 +3546,7 @@
                 setTimeout(() => tip.classList.add('hidden'), 7000);
             }
             theme();
-            return { sync: sync, theme: theme, reset: resetCam, _: { cam: cam, pieces: pieces, anims: anims, camera: camera, pos: pos, cv: cv } };
+            return { sync: sync, theme: theme, reset: resetCam, _: { cam: cam, pieces: pieces, anims: anims, camera: camera, pos: pos, cv: cv, crash: () => crash } };
         }
 
         // --- Uygulama teması: menüler ve arayüz renkleri ---
