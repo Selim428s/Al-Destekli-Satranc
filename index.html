@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Satranç oyununu indir</title>
-<meta name="description" content="Yapay zekaya karşı veya arkadaşınla çevrimiçi satranç oyna. Android ve Windows için ücretsiz indir, istersen tarayıcıda oyna.">
+<meta name="description" content="Taşların savaştığı 3D satranç. Yapay zekaya karşı veya arkadaşınla çevrimiçi oyna. Android ve Windows için ücretsiz indir, istersen tarayıcıda oyna.">
 <meta name="theme-color" content="#2f5a34">
 <meta property="og:title" content="Satranç oyununu indir">
-<meta property="og:description" content="Yapay zekaya karşı veya arkadaşınla çevrimiçi oyna. Android ve Windows için ücretsiz.">
+<meta property="og:description" content="Taşların savaştığı 3D satranç. Yapay zekaya karşı veya arkadaşınla çevrimiçi oyna. Android ve Windows için ücretsiz.">
 <link rel="icon" type="image/png" href="icon-192.png">
 <style>
 @font-face { font-family: Rubik; src: url(rubik-latin-ext-wght-normal.woff2) format('woff2'); font-weight: 300 900; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
@@ -49,6 +49,14 @@ h1 { font-size: clamp(60px, 9.5vw, 118px); line-height: .95; font-weight: 900; l
 .tahta svg { width: 86%; height: 86%; display: block; }
 .tahta button:focus-visible { outline-offset: -4px; outline-color: #17331d; }
 
+.savas { background: var(--koyu); color: #fff; padding: 80px 0; }
+.savas .ic { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 64px; align-items: center; }
+.savas video { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 6px; background: #000; }
+.savas p { margin-top: 18px; font-size: 18px; max-width: 34em; }
+.savas dl { margin: 28px 0 0; }
+.savas dt { font-weight: 700; font-size: 20px; color: var(--sari); }
+.savas dd { margin: 2px 0 18px; max-width: 34em; }
+
 .ozellik { padding: 88px 0; }
 .ozellik ul { list-style: none; padding: 0; margin: 48px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
 .ozellik img { display: block; width: 100%; height: auto; aspect-ratio: 390 / 580; object-fit: cover; border-radius: 6px; background: #030712; }
@@ -71,7 +79,8 @@ footer .ic { display: flex; flex-wrap: wrap; justify-content: space-between; gap
   .soz { font-size: 18px; margin-top: 14px; }
   .indir { max-width: none; margin-top: 24px; }
   .bulmaca { max-width: 480px; width: 100%; }
-  .ozellik, .kur { padding: 56px 0; }
+  .ozellik, .kur, .savas { padding: 56px 0; }
+  .savas .ic { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .ozellik ul { grid-template-columns: minmax(0, 1fr); gap: 36px; margin-top: 32px; }
   .ozellik li { max-width: 420px; }
   .kur .iki { grid-template-columns: minmax(0, 1fr); gap: 36px; }
@@ -84,7 +93,7 @@ footer .ic { display: flex; flex-wrap: wrap; justify-content: space-between; gap
   <div class="ic">
     <div>
       <h1>Satranç</h1>
-      <p class="soz">Yapay zekaya karşı oyna ya da arkadaşını maça davet et. Ücretsiz.</p>
+      <p class="soz">Taşların gerçekten savaştığı 3D satranç. Yapay zekaya karşı ya da arkadaşınla oyna. Ücretsiz.</p>
       <div class="indir">
         <a class="dugme" id="btn-android" href="Satranc.apk" download>Android için indir <small>Android 5+<b class="sayi" id="sayi-android" hidden></b></small></a>
         <a class="dugme" id="btn-windows" href="Satranc-Kurulum.exe" download>Windows için indir <small>Windows 10+<b class="sayi" id="sayi-windows" hidden></b></small></a>
@@ -100,13 +109,27 @@ footer .ic { display: flex; flex-wrap: wrap; justify-content: space-between; gap
 </header>
 
 <main>
+  <section class="savas">
+    <div class="ic">
+      <video id="savas" src="img/savas.mp4" poster="img/savas.jpg" width="640" height="640" muted loop playsinline controls preload="none" aria-label="Oyundan görüntüler: taşlar birbirini kırıyor, mat olan şah parçalanıyor"></video>
+      <div>
+        <h2>Taş yemek artık bir dövüş</h2>
+        <p>Maçı 3D oyna, tahtayı parmağınla döndür. At rakibin üstüne atlar, fil ikiye böler, vezir toza çevirir. Mat olan şah parçalara ayrılır.</p>
+        <dl>
+          <dt>Kombo</dt><dd>Aynı taşla yemeye devam et. Dördüncüde tahta sarsılır, yedincide her yer renklenir.</dd>
+          <dt>Arenalar</dt><dd>Saray, lav, buzul veya uzay. Lava düşen parçalar erir, uzayda süzülür.</dd>
+          <dt>Taş takımları</dt><dd>Klasik ve ahşapla başla. Cam, buz ve altını günlük serinle aç.</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
   <section class="ozellik">
     <div class="ic">
       <h2>Tek başına da, arkadaşınla da oynanır</h2>
       <ul>
-        <li><img src="img/oyun.jpg" width="780" height="1440" loading="lazy" alt="Oyundan bir maç ekranı"><h3>Yapay zekaya karşı</h3><p>Üç zorluk seviyesi var. Kazandıkça ELO puanın yükselir. Taşları istediğin gibi dizip özel maç da kurabilirsin.</p></li>
+        <li><img src="img/oyun.jpg" width="780" height="1440" loading="lazy" alt="Oyundan bir maç ekranı"><h3>Yapay zekaya karşı</h3><p>Kolaydan Efsane’ye dört zorluk var. Kazandıkça ELO puanın yükselir. Taşları istediğin gibi dizip özel maç da kurabilirsin.</p></li>
         <li><img src="img/sohbet.jpg" width="780" height="1440" loading="lazy" alt="İki arkadaşın oyun içi sohbeti"><h3>Arkadaşınla, uzaktan</h3><p>Arkadaşını hesap adıyla ekle, sohbet et, maça davet et. Herkes kendi cihazından oynar. Bunun için hesap açmak gerekir.</p></li>
-        <li><img src="img/ogretici.jpg" width="780" height="1440" loading="lazy" alt="Taşların nasıl oynandığını anlatan öğretici"><h3>Sıfırdan öğren</h3><p>Hiç bilmiyorsan öğretici taşların nasıl oynandığını adım adım gösterir. Her gün oynadıkça günlük serin büyür.</p></li>
+        <li><img src="img/ogretici.jpg" width="780" height="1440" loading="lazy" alt="Taşların nasıl oynandığını anlatan öğretici"><h3>Sıfırdan öğren</h3><p>Hiç bilmiyorsan öğretici taşların nasıl oynandığını adım adım gösterir. Her gün oynadıkça günlük serin büyür, yeni taş takımları açılır.</p></li>
       </ul>
     </div>
   </section>
@@ -139,6 +162,14 @@ footer .ic { display: flex; flex-wrap: wrap; justify-content: space-between; gap
 </main>
 <footer><div class="ic"><span>Mob.TR</span><span id="surum"></span></div></footer>
 
+<script>
+// Video yalnızca ekrandayken oynar; hareket azaltma açıksa kendiliğinden başlamaz
+(function () {
+  var v = document.getElementById('savas');
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  new IntersectionObserver(function (e) { if (e[0].isIntersecting) { var p = v.play(); if (p) p.catch(function () {}); } else v.pause(); }, { threshold: .35 }).observe(v);
+})();
+</script>
 <script src="oyna/chess.js"></script>
 <script src="taslar.js"></script>
 <script>
