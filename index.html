@@ -52,6 +52,9 @@ h1 { font-size: clamp(60px, 9.5vw, 118px); line-height: .95; font-weight: 900; l
 .savas { background: var(--koyu); color: #fff; padding: 80px 0; }
 .savas .ic { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 64px; align-items: center; }
 .savas video { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 6px; background: #000; }
+#sesli { font: 700 18px Rubik, system-ui, sans-serif; width: 100%; min-height: 56px; margin-top: 12px; border: 0; border-radius: 10px; background: var(--sari); color: var(--koyu); cursor: pointer; }
+#sesli:hover { background: #ffc21a; }
+#sesli[hidden] { display: none; }
 .savas p { margin-top: 18px; font-size: 18px; max-width: 34em; }
 .savas dl { margin: 28px 0 0; }
 .savas dt { font-weight: 700; font-size: 20px; color: var(--sari); }
@@ -111,7 +114,10 @@ footer .ic { display: flex; flex-wrap: wrap; justify-content: space-between; gap
 <main>
   <section class="savas">
     <div class="ic">
-      <video id="savas" src="img/savas.mp4" poster="img/savas.jpg" width="640" height="640" muted loop playsinline controls preload="none" aria-label="Oyundan görüntüler: taşlar birbirini kırıyor, mat olan şah parçalanıyor"></video>
+      <div>
+      <video id="savas" src="img/tanitim.mp4" poster="img/savas.jpg" width="720" height="720" muted loop playsinline controls preload="none" aria-label="Sesli tanıtım: taşlar birbirini kırıyor, mat olan şah parçalanıyor"></video>
+      <button id="sesli" type="button">Sesli izle</button>
+      </div>
       <div>
         <h2>Taş yemek artık bir dövüş</h2>
         <p>Maçı 3D oyna, tahtayı parmağınla döndür. At rakibin üstüne atlar, fil ikiye böler, vezir toza çevirir. Mat olan şah parçalara ayrılır.</p>
@@ -165,7 +171,10 @@ footer .ic { display: flex; flex-wrap: wrap; justify-content: space-between; gap
 <script>
 // Video yalnızca ekrandayken oynar; hareket azaltma açıksa kendiliğinden başlamaz
 (function () {
-  var v = document.getElementById('savas');
+  var v = document.getElementById('savas'), b = document.getElementById('sesli');
+  b.onclick = function () { v.muted = false; v.loop = false; v.currentTime = 0; v.play(); };
+  v.addEventListener('volumechange', function () { b.hidden = !v.muted; });
+  v.addEventListener('ended', function () { b.hidden = false; b.textContent = 'Tekrar izle'; });
   if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   new IntersectionObserver(function (e) { if (e[0].isIntersecting) { var p = v.play(); if (p) p.catch(function () {}); } else v.pause(); }, { threshold: .35 }).observe(v);
 })();
