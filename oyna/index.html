@@ -76,6 +76,10 @@
             -webkit-text-fill-color: transparent;
             filter: drop-shadow(0 2px 6px rgba(234, 179, 8, 0.45));
         }
+            .combo3d { position: absolute; top: 3.4rem; left: 0; right: 0; text-align: center; pointer-events: none; font-weight: 900; font-size: 2.3rem; line-height: 1.1; color: #ffd23f; text-shadow: 0 2px 0 #7a3b00, 0 0 18px rgba(255,170,20,.8); animation: comboGel .45s cubic-bezier(.2,1.6,.4,1); }
+        .combo3d.hidden { display: none; }
+        .combo-renk { background: linear-gradient(90deg,#ff4d4d,#ffa62b,#ffe83b,#45e07a,#38bdf8,#b47bff); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.75)); font-size: 2.8rem; }
+        @keyframes comboGel { from { transform: scale(.3) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
     </style>
 </head>
 <body class="bg-gray-950 text-white min-h-screen flex flex-col items-center justify-center relative">
@@ -250,6 +254,7 @@
                     <button onclick="V3 && V3.reset()" class="absolute top-2 right-2 px-3 py-2 bg-gray-900 bg-opacity-80 text-gray-100 text-xs font-semibold rounded-lg border border-gray-600">Görünümü sıfırla</button>
                     <button onclick="open3dOptions()" class="absolute top-2 left-2 px-3 py-2 bg-gray-900 bg-opacity-80 text-gray-100 text-xs font-semibold rounded-lg border border-gray-600">3D ayarları</button>
                     <button id="btn-skip3d" onclick="V3 && V3.skip()" class="hidden absolute bottom-2 right-2 px-4 py-2 bg-gray-900 bg-opacity-90 text-white text-sm font-semibold rounded-lg border border-gray-500">Tekrarı geç</button>
+                    <div id="combo3d" class="combo3d hidden" aria-live="polite"></div>
                     <div id="tip3d" class="hidden absolute bottom-2 left-2 right-2 px-3 py-2 bg-gray-900 bg-opacity-90 text-gray-100 text-xs text-center rounded-lg pointer-events-none">Döndürmek için boş yeri sürükle, yakınlaştırmak için iki parmağını veya fare tekerleğini kullan.</div>
                 </div>
             </div>
@@ -3448,6 +3453,27 @@
         }
         function battleOn() { return view3d && !!V3 && opt3d.battle; }
 
+        // KOMBO: bir tarafın hep aynı taşı yemeye devam ederse sayaç artar.
+        // O taraf başka taş oynarsa sıfırlanır; taşın yeri değişmez. Aynı taşın yemeden oynaması sayacı bozmaz.
+        function comboState(hist) {
+            const st = { w: { sq: '', n: 0 }, b: { sq: '', n: 0 } };
+            hist.forEach(m => {
+                const c = st[m.color], same = c.sq === m.from;
+                c.n = (same ? c.n : 0) + (m.captured ? 1 : 0);
+                c.sq = m.to;
+            });
+            return st;
+        }
+        function comboLevel(n) { return n >= 7 ? 2 : n >= 4 ? 1 : 0; }
+        let comboTimer = null;
+        function showCombo(n) {
+            const el = document.getElementById('combo3d');
+            el.innerText = 'Kombo x' + n;
+            el.className = 'combo3d' + (comboLevel(n) === 2 ? ' combo-renk' : '');
+            clearTimeout(comboTimer);
+            comboTimer = setTimeout(() => el.classList.add('hidden'), 1700);
+        }
+
         // Bitiş penceresinden: matı ağır çekimde, dönen kamerayla yeniden göster
         function replayMate() {
             if (!V3 || !view3d || !chessGame.in_checkmate()) return;
@@ -3738,17 +3764,20 @@
                 return out;
             };
 
+            const hue = h => new THREE.Color().setHSL(((h % 1) + 1) % 1, 1, .55).convertSRGBToLinear();
             // --- Katı cisim fiziği ---
             const wrecks = new Set();
             const breakPiece = (m, o) => {                                // o: { dir, push, up, spread, style, ttl }
                 const key = m.userData.key, inner = look3.in[key[0] === 'w' ? 0 : 1], mt = mats[key[0]].clone(), A = arena;
                 mt.vertexColors = true;
                 if (o.style === 'toz') { mt.emissive = col('#ffb52e'); mt.emissiveIntensity = .75; }
+                if (o.rain) { mt.color.set(0xffffff); mt.metalness = .1; mt.emissive = col('#ffffff'); mt.emissiveIntensity = .06; }
                 m.visible = false;
                 const px = m.position.x, py = m.position.y, pz = m.position.z, q0 = m.quaternion.clone(), tmp = V();
                 const w = { mat: mt, t: 0, acc: 0, slow: o.slow || 0, ttl: o.ttl || 0, clicks: 0, done: false, g: o.style === 'toz' ? A.g * .22 : A.g };
                 w.bodies = shardsOf(key[1], inner, o.style, o.style === 'yarim' ? Math.atan2(o.dir.x, o.dir.z) : 0).map((s, i) => {
                     const c = tmp.copy(s.c).applyQuaternion(q0), b = new THREE.Mesh(s.g, mt), p = s.g.attributes.position, pts = [];
+                    if (o.rain) { const h = hue(i / 9), a = s.g.attributes.color; for (let k = 0; k < a.count; k++) a.setXYZ(k, h.r, h.g, h.b); }
                     b.castShadow = b.receiveShadow = true;
                     b.quaternion.copy(q0);
                     b.position.set(px + c.x, Math.max(.02, py + c.y), pz + c.z);
@@ -3855,15 +3884,58 @@
             const slash = (x, z, d) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .09), glow('#fff4c2', 1)); m.position.set(x, .62, z); m.rotation.set(0, Math.atan2(-d.z, d.x), .42); addFx(m, .28, (o, k) => { o.scale.set(.2 + k * 1.2, 1 - k, 1); o.material.opacity = 1 - k; }); };
             const orb = (x, y, z, hex, R, life) => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), glow(hex, .8)); m.position.set(x, y, z); addFx(m, life, (o, k) => { o.scale.setScalar(.15 + R * Math.sqrt(k)); o.material.opacity = .8 * (1 - k); }); };
 
+            const sparkTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), l = g.createRadialGradient(16, 16, 0, 16, 16, 16); l.addColorStop(0, '#fff'); l.addColorStop(.3, 'rgba(255,255,255,.85)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
+            const sparks = (x, z, n, rain, life) => {
+                const v = [], p = new Float32Array(n * 3), c = new Float32Array(n * 3), g = new THREE.BufferGeometry();
+                for (let i = 0; i < n; i++) { const a = rnd(0, 6.283), s = rnd(1, 4.6), k = rain ? hue(i / n) : col(i % 3 ? '#ffc23c' : '#fff3c4'); v.push([Math.cos(a) * s, rnd(2, 7.5), Math.sin(a) * s]); c.set([k.r, k.g, k.b], i * 3); }
+                g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+                const o = new THREE.Points(g, new THREE.PointsMaterial({ size: rain ? .36 : .28, map: sparkTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+                o.frustumCulled = false;
+                addFx(o, life, (q, k) => { const t = k * life; for (let i = 0; i < n; i++) { p[i * 3] = x + v[i][0] * t; p[i * 3 + 1] = Math.max(.05, .5 + v[i][1] * t - 5 * t * t); p[i * 3 + 2] = z + v[i][2] * t; } g.attributes.position.needsUpdate = true; q.material.opacity = 1 - k * k; });
+            };
+            // Kombo vuruşu: 4. yemeden itibaren güçlü, 7. yemeden itibaren rengârenk
+            let quake = 0;
+            const power = (x, z, n) => {
+                const lv = comboLevel(n), rain = lv === 2, up = Math.min(1, (n - 4) / 6);
+                quake = Math.max(quake, (rain ? .5 : .32) + up * .1);
+                flash.position.set(x, 1.5, z); flash.intensity = rain ? 4.5 : 3.6; flash.color.copy(rain ? hue(0) : col('#ffd45e')); flash.userData.rain = rain;
+                sparks(x, z, rain ? 190 : 90, rain, rain ? 1.5 : 1.15);
+                orb(x, .6, z, rain ? '#8a5cff' : '#ffcf4a', rain ? 1.5 : 1.7, rain ? .35 : .5);
+                const rings = rain ? ['#ff3b3b', '#ff9a1f', '#ffe83b', '#35e06a', '#2fb8ff', '#a45cff'] : ['#ffe28a', '#ffb52e', '#ff8a1f'];
+                rings.forEach((h, i) => wave(x, z, h, (rain ? 4.6 : 3.4) - i * .5, .75 + i * .11));
+                boom(.95);
+                if (soundOn) (rain ? [523, 659, 784, 1047, 1319, 1568, 2093] : [523, 784, 1047, 1568]).forEach((f, i) => playTone(f, .04 + i * .055, .4, 'triangle', .17));
+                buzz(rain ? [90, 40, 90, 40, 160] : [80, 40, 110]);
+                showCombo(n);
+            };
+            // Kombosu dolan taşın altında halka: altın = sıradaki yeme güçlü, renkli = sıradaki yeme rengârenk
+            const aura = new THREE.Group();
+            scene.add(aura);
+            const drawAura = () => {
+                aura.children.slice().forEach(m => { aura.remove(m); m.geometry.dispose(); m.material.dispose(); });
+                if (!opt3d.battle || chessGame.in_checkmate()) return;
+                const st = comboState(chessGame.history({ verbose: true }));
+                ['w', 'b'].forEach(c => {
+                    const lv = comboLevel(st[c].n + 1), m = lv && pieces[st[c].sq];
+                    if (!m || m.userData.key[0] !== c) return;
+                    const g = new THREE.RingGeometry(.36, .5, 48), a = g.attributes.position, k = new Float32Array(a.count * 3), p = pos(st[c].sq);
+                    for (let i = 0; i < a.count; i++) { const h = lv === 2 ? hue(Math.atan2(a.getY(i), a.getX(i)) / 6.2832) : col('#ffb000'); k.set([h.r, h.g, h.b], i * 3); }
+                    g.setAttribute('color', new THREE.BufferAttribute(k, 3));
+                    const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .95, depthWrite: false }));
+                    o.rotation.x = -Math.PI / 2; o.position.set(p.x, .014, p.z);
+                    aura.add(o);
+                });
+            };
+
             // ================= SAVAŞ MODU =================
             let fight = null;
             // [vuruş anı, bitiş]
             const TIMES = { p: [.62, 1.5], n: [.95, 1.35], b: [.52, 1.0], r: [.66, 1.15], q: [1.0, 1.65], k: [1.15, 1.75] };
-            const startFight = (a, v, from, to, vsq, promo) => {
+            const startFight = (a, v, from, to, vsq, promo, n) => {
                 anims.forEach(x => { if (x.m === a || x.m === v) anims.delete(x); });
                 const A = pos(from), B = pos(to), C = pos(vsq), L = Math.hypot(B.x - A.x, B.z - A.z), LV = Math.hypot(C.x - A.x, C.z - A.z), type = a.userData.key[1];
                 fight = {
-                    a: a, v: v, A: A, B: B, C: C, L: L, type: type, t: 0, hit: false, broke: false, to: to, promo: promo, H: TIMES[type][0], E: TIMES[type][1],
+                    a: a, v: v, A: A, B: B, C: C, L: L, type: type, t: 0, hit: false, broke: false, to: to, promo: promo, n: n, lv: comboLevel(n), boomed: false, H: TIMES[type][0], E: TIMES[type][1],
                     d: { x: (B.x - A.x) / L, z: (B.z - A.z) / L }, dv: { x: (C.x - A.x) / LV, z: (C.z - A.z) / LV }
                 };
                 fight.ax = V(fight.d.z, 0, -fight.d.x);                     // bu eksende + açı: ileri eğilme
@@ -3872,10 +3944,10 @@
                 foc.x = C.x; foc.z = C.z; foc.on = true;
             };
             const pose = (m, ax, ang, spin) => { m.quaternion.setFromAxisAngle(ax, ang); if (spin) m.quaternion.multiply(qd.setFromAxisAngle(UP, spin)); m.quaternion.multiply(m.userData.q0); };
-            const strike = (f, o) => { f.broke = true; breakPiece(f.v, Object.assign({ dir: f.dv, push: 2, up: 1, spread: 1, style: '', ttl: 2.1 }, o)); thud(.75); };
+            const strike = (f, o) => { f.broke = true; breakPiece(f.v, Object.assign({ dir: f.dv, push: 2, up: 1, spread: 1, style: '', ttl: 2.1, rain: f.lv === 2 }, o, f.lv ? { spread: (o.spread || 1) * 1.5, up: (o.up || 1) * 1.35 } : null)); thud(.75); };
             const fightStep = dt => {
                 const f = fight, a = f.a, L = f.L;
-                f.t += dt;
+                f.t += dt * (f.lv && f.broke && f.t < f.H + .3 ? .5 : 1);        // kombo vuruşu kısa bir ağır çekimle gelir
                 const t = f.t, near = s => Math.max(0, 1 - s / L), first = !f.hit && t >= f.H;
                 if (first) f.hit = true;
                 let k = 0, y = 0, lean = 0, spin = 0, sq = 1;
@@ -3919,6 +3991,7 @@
                     lean = -.45 * S(t, .82, 1.04) + 1.2 * S(t, 1.06, 1.15) - .75 * S(t, 1.25, 1.6);
                     if (first) { strike(f, { push: 2.4, up: .7, spread: 1.1, slow: .2 }); boom(.7); shake = .12; buzz(45); }
                 }
+                if (f.lv && f.broke && !f.boomed) { f.boomed = true; power(f.C.x, f.C.z, f.n); }
                 a.position.set(f.A.x + (f.B.x - f.A.x) * k, y, f.A.z + (f.B.z - f.A.z) * k);
                 a.scale.set(1 + (1 - sq) * .5, sq, 1 + (1 - sq) * .5);
                 pose(a, f.ax, lean, spin);
@@ -3961,7 +4034,7 @@
                 anims.forEach(a => { if (a.out) scene.remove(a.m); });
                 anims.clear();
                 if (fight) scene.remove(fight.v, fight.a);
-                fight = null; crash = null; flash.intensity = 0; shake = 0;
+                fight = null; crash = null; flash.intensity = 0; shake = 0; quake = 0;
                 [...wrecks].forEach(dropWreck); [...fx].forEach(dropFx);
                 Object.keys(pieces).forEach(sq => { scene.remove(pieces[sq]); delete pieces[sq]; });
                 resetCam();
@@ -4093,16 +4166,17 @@
                 [...wrecks].forEach(w => { if (!w.done) stepWreck(w, dt); });
                 if (crash && !crash.done) crashStep(dt);
                 [...fx].forEach(f => { f.t += dt; const k = f.t / f.life; if (k >= 1) dropFx(f); else f.f(f.o, k); });
-                if (flash.intensity > 0 && !(fight && fight.type === 'q' && !fight.hit)) flash.intensity = Math.max(0, flash.intensity - dt * 9);
+                if (flash.intensity > 0 && !(fight && fight.type === 'q' && !fight.hit)) { flash.intensity = Math.max(0, flash.intensity - dt * (flash.userData.rain ? 3.6 : 9)); if (flash.userData.rain) flash.color.copy(hue(clock * 1.6)); if (!flash.intensity) { flash.userData.rain = false; flash.color.set(0xffe6a8); } }
                 if (replay) replayStep(real);
                 const want = foc.on && !(crash && crash.zoom > 0) ? 1 : 0;
                 if (foc.k !== want) { foc.k += Math.sign(want - foc.k) * Math.min(Math.abs(want - foc.k), real * 2.6); }
                 placeCam();
                 if (shake > .002) { camera.position.x += rnd(-shake, shake); camera.position.y += rnd(-shake, shake); shake *= Math.pow(.002, real); } else shake = 0;
+                if (quake > .004) { const q = quake * .6; camera.position.y += Math.sin(clock * 71) * q; camera.position.x += Math.sin(clock * 57 + 1) * q; camera.rotateZ(Math.sin(clock * 63) * quake * .07); quake *= Math.pow(.03, real); } else quake = 0;
                 if (arena.move) arena.move(Math.min(.1, gap), clock);
                 if (arena.before) arena.before();
                 renderer.render(scene, camera);
-                const busy = anims.size || fight || fx.size || replay || shake || flash.intensity > 0 || foc.k !== want || (crash && !crash.done) || [...wrecks].some(w => !w.done);
+                const busy = anims.size || fight || fx.size || replay || shake || quake || flash.intensity > 0 || foc.k !== want || (crash && !crash.done) || [...wrecks].some(w => !w.done);
                 if (busy) draw();
                 else if (arena.move && !tick) tick = setTimeout(() => { tick = null; if (!document.hidden) draw(); }, 60);      // canlı arena: pil için saniyede ~15 kare
             };
@@ -4127,7 +4201,7 @@
                 warmMesh.forEach(m => scene.remove(m));
                 ['n', 'q', 'r'].forEach(t => shardsOf(t, 1, '').forEach(x => x.g.dispose()));
             };
-            const restyle = () => { applySet(); applyArena(); setTimeout(warm, 700); draw(); };
+            const restyle = () => { applySet(); applyArena(); if (game && !fight) drawAura(); setTimeout(warm, 700); draw(); };
 
             // ================= OYUNLA EŞİTLEME =================
             let game = null, seen = 0;
@@ -4154,10 +4228,10 @@
                         if (!(a && v && a.userData.key === mine + last.piece && v.userData.key === foe + last.captured && gone.length === 2)) vs = null;
                     }
                     if (vs) {
-                        const a = pieces[last.from], v = pieces[vs];
+                        const a = pieces[last.from], v = pieces[vs], mine = last.color;
                         delete pieces[last.from]; delete pieces[vs];
                         pieces[last.to] = a; a.userData.sq = last.to; v.userData.sq = null;
-                        startFight(a, v, last.from, last.to, vs, last.promotion ? want[last.to] : null);
+                        startFight(a, v, last.from, last.to, vs, last.promotion ? want[last.to] : null, comboState(h)[mine].n);
                         Object.keys(pieces).forEach(sq => { if (pieces[sq] !== a) go(pieces[sq], sq); });
                     } else {
                         const loose = gone.map(sq => { const m = pieces[sq]; delete pieces[sq]; return m; });
@@ -4173,6 +4247,7 @@
                     const sq = Object.keys(want).find(q => want[q] === chessGame.turn() + 'k');
                     crash = { fen: chessGame.fen(), king: pieces[sq], sq: sq, wait: 0, t: 0, w: null, bodies: null, zoom: 0, r0: cam.r, held: false, done: false };
                 }
+                if (fight) aura.visible = false; else { aura.visible = true; drawAura(); }
                 draw();
             };
             const sync = () => {
