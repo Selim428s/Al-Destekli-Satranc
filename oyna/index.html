@@ -171,6 +171,7 @@
                         Satranç tahtasını ayarla
                     </button>
                     <button data-view3d="menu" onclick="toggleView3d()" class="w-full py-3.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition border border-emerald-600 text-md">Maç görünümü: 2D</button>
+                    <button onclick="open3dOptions()" class="w-full py-3.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition border border-emerald-600 text-md">3D savaş, takım ve arena</button>
                     <button id="btn-sound" onclick="toggleSound()" class="w-full py-3.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition border border-emerald-600 text-md">
                         Ses: Açık 🔊
                     </button>
@@ -199,6 +200,10 @@
                     <div onclick="selectDifficulty('hard')" class="w-full p-3.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition cursor-pointer border border-emerald-600 flex flex-col">
                         <span class="text-md">Zor</span>
                         <span class="text-[11px] text-emerald-200 font-normal">Usta, profesyonel seviye</span>
+                    </div>
+                    <div onclick="selectDifficulty('legend')" class="w-full p-3.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition cursor-pointer border border-yellow-400 flex flex-col">
+                        <span class="text-md">Efsane 👑</span>
+                        <span class="text-[11px] text-emerald-200 font-normal">Zor'dan çok daha güçlü, hamleleri derin hesaplar</span>
                     </div>
                 </div>
                 <button onclick="showScreen(diffReturnScreen); diffReturnScreen = 'screen-single-menu';" class="w-full py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-sm mt-3">
@@ -243,6 +248,8 @@
                 <div id="chessboard-grid" class="w-full h-full grid grid-cols-8 grid-rows-8 rounded-lg overflow-hidden shadow-inner"></div>
                 <div id="board3d" class="hidden absolute inset-0 rounded-xl overflow-hidden" style="background:radial-gradient(circle at 50% 35%,#4b5563,#111827 75%)">
                     <button onclick="V3 && V3.reset()" class="absolute top-2 right-2 px-3 py-2 bg-gray-900 bg-opacity-80 text-gray-100 text-xs font-semibold rounded-lg border border-gray-600">Görünümü sıfırla</button>
+                    <button onclick="open3dOptions()" class="absolute top-2 left-2 px-3 py-2 bg-gray-900 bg-opacity-80 text-gray-100 text-xs font-semibold rounded-lg border border-gray-600">3D ayarları</button>
+                    <button id="btn-skip3d" onclick="V3 && V3.skip()" class="hidden absolute bottom-2 right-2 px-4 py-2 bg-gray-900 bg-opacity-90 text-white text-sm font-semibold rounded-lg border border-gray-500">Tekrarı geç</button>
                     <div id="tip3d" class="hidden absolute bottom-2 left-2 right-2 px-3 py-2 bg-gray-900 bg-opacity-90 text-gray-100 text-xs text-center rounded-lg pointer-events-none">Döndürmek için boş yeri sürükle, yakınlaştırmak için iki parmağını veya fare tekerleğini kullan.</div>
                 </div>
             </div>
@@ -467,10 +474,26 @@
                 <button id="btn-play-again" onclick="playAgain()" class="w-full py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-amber-400 text-sm">
                     Yeniden Oyna
                 </button>
+                <button id="btn-replay3d" onclick="replayMate()" class="hidden w-full py-3 bg-emerald-900 hover:bg-emerald-950 text-white font-bold rounded-xl shadow-lg transition border border-emerald-400 text-sm">
+                    Matı tekrar izle 🎬
+                </button>
                 <button onclick="closeGameOverModalAndMenu()" class="w-full py-2.5 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-xs">
                     Ana Menüye Dön
                 </button>
             </div>
+        </div>
+    </div>
+
+    <div id="modal-3d" class="hidden fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center animate-fade-in p-4" onclick="if (event.target === this) this.classList.add('hidden')">
+        <div class="bg-emerald-700 border-2 border-emerald-500 rounded-2xl p-5 max-w-sm w-full shadow-2xl text-center text-white space-y-3 overflow-y-auto" style="max-height:92vh">
+            <h2 class="text-xl font-extrabold">3D ayarları</h2>
+            <button id="btn-battle3d" onclick="toggleBattle3d()" class="w-full py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl border border-emerald-600"></button>
+            <h3 class="text-sm font-bold text-left">Taş takımı</h3>
+            <div id="opt3d-sets" class="grid grid-cols-3 gap-2"></div>
+            <h3 class="text-sm font-bold text-left">Arena</h3>
+            <div id="opt3d-arenas" class="grid grid-cols-3 gap-2"></div>
+            <p id="opt3d-note" class="text-xs text-emerald-100"></p>
+            <button onclick="document.getElementById('modal-3d').classList.add('hidden')" class="w-full py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl border border-gray-700 text-sm">Tamam</button>
         </div>
     </div>
 
@@ -878,7 +901,7 @@
 
         // --- ELO sistemi ---
         const ELO_START = 800;
-        const AI_ELO = { easy: 700, medium: 1200, hard: 1800 };
+        const AI_ELO = { easy: 700, medium: 1200, hard: 1800, legend: 2300 };
         let playerElo = ELO_START;
         let eloApplied = false;
 
@@ -1250,7 +1273,7 @@
         function selectDifficulty(diff) {
             selectedDifficulty = diff;
             saveUserSettings();
-            const diffLabels = { easy: '🌱 Kolay', medium: '⚔️ Normal', hard: '🏆 Zor' };
+            const diffLabels = { easy: '🌱 Kolay', medium: '⚔️ Normal', hard: '🏆 Zor', legend: '👑 Efsane' };
             document.getElementById('selected-diff-badge').innerText = 'Zorluk: ' + diffLabels[diff];
             document.getElementById('custom-diff-badge').innerText = 'Zorluk: ' + diffLabels[diff];
             showScreen(diffReturnScreen);
@@ -1460,6 +1483,17 @@
             const moves = chessGame.moves({ verbose: true });
             if (moves.length === 0) return;
 
+            if (V3 && view3d && V3.busy()) { scheduleAi(120); return; }     // dövüş sahnesi bitsin
+            if (selectedDifficulty === 'legend') {
+                const g = chessGame, fen = g.fen(), hist = matchHistoryList.slice(0, -1).map(m => m.fen);
+                document.getElementById('ai-status').innerText = 'Efsane düşünüyor…';
+                legendThink(fen, hist, m => {
+                    if (chessGame !== g || g.fen() !== fen) return;                    // bu arada yeni maç açılmış
+                    const l = g.moves({ verbose: true });
+                    playAiMove((m && l.find(x => x.from === m.from && x.to === m.to && (!x.promotion || x.promotion === m.promotion))) || l[0]);
+                });
+                return;
+            }
             let chosenMove = null;
             if (selectedDifficulty === 'easy') {
                 chosenMove = moves[Math.floor(Math.random() * moves.length)];
@@ -1469,8 +1503,10 @@
                 chosenMove = minimaxRoot(moves.length > 40 ? 2 : 3, chessGame, aiColor === 'w');
             }
 
-            if (!chosenMove) chosenMove = moves[Math.floor(Math.random() * moves.length)];
+            playAiMove(chosenMove || moves[Math.floor(Math.random() * moves.length)]);
+        }
 
+        function playAiMove(chosenMove) {
             const moveRes = chessGame.move(chosenMove);
             if (moveRes) {
                 matchHistoryList.push({
@@ -1486,6 +1522,244 @@
             if (!chessGame.game_over()) {
                 document.getElementById('ai-status').innerText = 'Sıra sizde';
             }
+        }
+
+        // ====================================================================
+        // EFSANE: ayrı iş parçacığında çalışan satranç motoru
+        // (yinelemeli derinleşme, alfa-beta, sessizlik araması, konum tablosu)
+        // Kendi kendine yeten tek işlev: metni Worker'a aktarılır, dışarıdan bir şey kullanmaz.
+        // ====================================================================
+        function legendEngine(fen, past, ms, perftDepth) {
+            const P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6, VAL = [0, 100, 320, 332, 500, 950, 0];
+            const b = new Int8Array(128), kings = [0, 0];                 // kings[0] beyaz, [1] siyah
+            const T = {
+                p: '0,0,0,0,0,0,0,0,50,50,50,50,50,50,50,50,10,10,20,30,30,20,10,10,5,5,10,25,25,10,5,5,0,0,0,22,22,0,0,0,5,-5,-10,0,0,-10,-5,5,5,10,10,-20,-20,10,10,5,0,0,0,0,0,0,0,0',
+                n: '-50,-40,-30,-30,-30,-30,-40,-50,-40,-20,0,0,0,0,-20,-40,-30,0,10,15,15,10,0,-30,-30,5,15,20,20,15,5,-30,-30,0,15,20,20,15,0,-30,-30,5,10,15,15,10,5,-30,-40,-20,0,5,5,0,-20,-40,-50,-40,-30,-30,-30,-30,-40,-50',
+                b: '-20,-10,-10,-10,-10,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,10,10,5,0,-10,-10,5,5,10,10,5,5,-10,-10,0,10,10,10,10,0,-10,-10,10,10,10,10,10,10,-10,-10,5,0,0,0,0,5,-10,-20,-10,-10,-10,-10,-10,-10,-20',
+                r: '0,0,0,0,0,0,0,0,5,10,10,10,10,10,10,5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,0,0,0,5,5,0,0,0',
+                q: '-20,-10,-10,-5,-5,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,5,5,5,0,-10,-5,0,5,5,5,5,0,-5,0,0,5,5,5,5,0,-5,-10,5,5,5,5,5,0,-10,-10,0,5,0,0,0,0,-10,-20,-10,-10,-5,-5,-10,-10,-20',
+                k: '-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-20,-30,-30,-40,-40,-30,-30,-20,-10,-20,-20,-20,-20,-20,-20,-10,20,20,0,0,0,0,20,20,20,30,10,0,0,10,30,20',
+                e: '-50,-40,-30,-20,-20,-30,-40,-50,-30,-20,-10,0,0,-10,-20,-30,-30,-10,20,30,30,20,-10,-30,-30,-10,30,40,40,30,-10,-30,-30,-10,30,40,40,30,-10,-30,-30,-10,20,30,30,20,-10,-30,-30,-30,0,0,0,0,-30,-30,-50,-30,-30,-30,-30,-30,-30,-50'
+            };
+            const PST = [null, T.p, T.n, T.b, T.r, T.q, T.k, T.e].map(s => s && s.split(',').map(Number));
+            // Kare: 0x88, 0 = a8
+            const DN = [-33, -31, -18, -14, 14, 18, 31, 33], DB = [-17, -15, 15, 17], DR = [-16, -1, 1, 16], DQ = DB.concat(DR);
+            let side = 1, cast = 0, ep = -1, half = 0;                    // cast: 1 K, 2 Q, 4 k, 8 q
+            let seed = 987654321;
+            const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return seed | 0; };
+            const Z1 = new Int32Array(13 * 128).map(rnd), Z2 = new Int32Array(13 * 128).map(rnd), C1 = new Int32Array(16).map(rnd), C2 = new Int32Array(16).map(rnd), E1 = new Int32Array(128).map(rnd), S1 = rnd(), S2 = rnd();
+            let h1 = 0, h2 = 0;
+            const flip = (sq, p) => { const i = (p + 6) * 128 + sq; h1 ^= Z1[i]; h2 ^= Z2[i]; };
+            const load = f => {
+                const a = f.split(' ');
+                b.fill(0); let s = 0;
+                for (const ch of a[0]) {
+                    if (ch === '/') s += 8;
+                    else if (ch >= '1' && ch <= '8') s += +ch;
+                    else { const t = ' pnbrqk'.indexOf(ch.toLowerCase()), p = ch === ch.toLowerCase() ? -t : t; b[s] = p; if (t === K) kings[p > 0 ? 0 : 1] = s; s++; }
+                }
+                side = a[1] === 'w' ? 1 : -1;
+                cast = 0; for (const c of a[2] || '') cast |= { K: 1, Q: 2, k: 4, q: 8 }[c] || 0;
+                ep = a[3] && a[3] !== '-' ? (8 - a[3][1]) * 16 + a[3].charCodeAt(0) - 97 : -1;
+                half = +a[4] || 0;
+                h1 = h2 = 0;
+                for (let i = 0; i < 128; i++) if (!(i & 0x88) && b[i]) flip(i, b[i]);
+                h1 ^= C1[cast]; h2 ^= C2[cast]; if (ep >= 0) h1 ^= E1[ep]; if (side < 0) { h1 ^= S1; h2 ^= S2; }
+            };
+            const attacked = (s, by) => {
+                let t = s + (by > 0 ? 17 : -17); if (!(t & 0x88) && b[t] === P * by) return true;
+                t = s + (by > 0 ? 15 : -15); if (!(t & 0x88) && b[t] === P * by) return true;
+                for (let i = 0; i < 8; i++) { t = s + DN[i]; if (!(t & 0x88) && b[t] === N * by) return true; t = s + DQ[i]; if (!(t & 0x88) && b[t] === K * by) return true; }
+                for (let i = 0; i < 8; i++) {
+                    const d = DQ[i], x = i < 4 ? B : R;
+                    for (t = s + d; !(t & 0x88); t += d) { const p = b[t]; if (p) { if (p === x * by || p === Q * by) return true; break; } }
+                }
+                return false;
+            };
+            // Hamle: çıkış | varış<<7 | terfi<<14 | tür<<17 (1 geçerken alma, 2 rok, 3 çift sürüş)
+            const gen = caps => {
+                const o = [], me = side;
+                for (let s = 0; s < 120; s++) {
+                    if (s & 0x88) { s += 7; continue; }
+                    const p = b[s] * me; if (p <= 0) continue;
+                    if (p === P) {
+                        const f = -16 * me, last = me > 0 ? 0 : 7, add = (t, fl) => { if (t >> 4 === last) { o.push(s | t << 7 | Q << 14); if (!caps) o.push(s | t << 7 | N << 14, s | t << 7 | R << 14, s | t << 7 | B << 14); } else o.push(s | t << 7 | fl << 17); };
+                        let t = s + f;
+                        if (!(t & 0x88) && !b[t]) {
+                            if (!caps || t >> 4 === last) add(t, 0);
+                            if (!caps && s >> 4 === (me > 0 ? 6 : 1) && !b[t + f]) o.push(s | (t + f) << 7 | 3 << 17);
+                        }
+                        for (const d of [f - 1, f + 1]) { t = s + d; if (t & 0x88) continue; if (b[t] * me < 0) add(t, 0); else if (t === ep) add(t, 1); }
+                    } else if (p === N || p === K) {
+                        const D = p === N ? DN : DQ;
+                        for (let i = 0; i < 8; i++) { const t = s + D[i]; if (t & 0x88) continue; const c = b[t] * me; if (c < 0 || (!c && !caps)) o.push(s | t << 7); }
+                        if (p === K && !caps) {
+                            const k = me > 0 ? 116 : 4, sh = me > 0 ? 0 : 2;
+                            if (s === k && cast >> sh & 3 && !attacked(k, -me)) {
+                                if (cast >> sh & 1 && !b[k + 1] && !b[k + 2] && b[k + 3] === R * me && !attacked(k + 1, -me)) o.push(k | (k + 2) << 7 | 2 << 17);
+                                if (cast >> sh & 2 && !b[k - 1] && !b[k - 2] && !b[k - 3] && b[k - 4] === R * me && !attacked(k - 1, -me)) o.push(k | (k - 2) << 7 | 2 << 17);
+                            }
+                        }
+                    } else {
+                        const D = p === B ? DB : p === R ? DR : DQ;
+                        for (const d of D) for (let t = s + d; !(t & 0x88); t += d) { const c = b[t] * me; if (c > 0) break; if (c < 0) { o.push(s | t << 7); break; } if (!caps) o.push(s | t << 7); }
+                    }
+                }
+                return o;
+            };
+            const CM = new Uint8Array(128).fill(15); CM[116] = 12; CM[4] = 3; CM[119] = 14; CM[112] = 13; CM[7] = 11; CM[0] = 7;
+            const st = [], keys = [];
+            const make = m => {
+                const s = m & 127, t = m >> 7 & 127, pr = m >> 14 & 7, fl = m >> 17, p = b[s], cs = fl === 1 ? t + 16 * side : t, c = b[cs];
+                st.push(c, cast, ep, half, h1, h2); keys.push(h1);
+                if (c) { b[cs] = 0; flip(cs, c); }
+                b[s] = 0; flip(s, p); const np = pr ? pr * side : p; b[t] = np; flip(t, np);
+                if (p === K * side) kings[side > 0 ? 0 : 1] = t;
+                if (fl === 2) { const a = t > s ? t + 1 : t - 2, z = t > s ? t - 1 : t + 1, r = b[a]; b[a] = 0; b[z] = r; flip(a, r); flip(z, r); }
+                h1 ^= C1[cast]; h2 ^= C2[cast]; cast &= CM[s] & CM[t]; h1 ^= C1[cast]; h2 ^= C2[cast];
+                if (ep >= 0) h1 ^= E1[ep]; ep = fl === 3 ? (s + t) / 2 : -1; if (ep >= 0) h1 ^= E1[ep];
+                half = c || p === P * side ? 0 : half + 1;
+                side = -side; h1 ^= S1; h2 ^= S2;
+                if (attacked(kings[side < 0 ? 0 : 1], side)) { undo(m); return false; }
+                return true;
+            };
+            const undo = m => {
+                side = -side;
+                const s = m & 127, t = m >> 7 & 127, pr = m >> 14 & 7, fl = m >> 17, p = pr ? P * side : b[t];
+                h2 = st.pop(); h1 = st.pop(); half = st.pop(); ep = st.pop(); cast = st.pop(); const c = st.pop(); keys.pop();
+                b[t] = 0; b[s] = p; if (c) b[fl === 1 ? t + 16 * side : t] = c;
+                if (p === K * side) kings[side > 0 ? 0 : 1] = s;
+                if (fl === 2) { const a = t > s ? t + 1 : t - 2, z = t > s ? t - 1 : t + 1; b[a] = b[z]; b[z] = 0; }
+            };
+            load(fen);
+            if (perftDepth) { const pf = d => { let n = 0; for (const m of gen(false)) if (make(m)) { n += d > 1 ? pf(d - 1) : 1; undo(m); } return n; }; return pf(perftDepth); }
+
+            const pw = new Int8Array(10), pbk = new Int8Array(10);
+            const evaluate = () => {
+                let sc = 0, npm = 0, bw = 0, bb = 0, kw = 0, kb = 0;
+                pw.fill(-1); pbk.fill(8);                                    // sütunlardaki en geri piyonlar
+                for (let s = 0; s < 120; s++) { if (s & 0x88) { s += 7; continue; } if (b[s] === P) { const f = (s & 7) + 1, r = s >> 4; if (r > pw[f]) pw[f] = r; } else if (b[s] === -P) { const f = (s & 7) + 1, r = s >> 4; if (r < pbk[f]) pbk[f] = r; } }
+                for (let s = 0; s < 120; s++) {
+                    if (s & 0x88) { s += 7; continue; }
+                    const p = b[s]; if (!p) continue;
+                    const w = p > 0, t = w ? p : -p, r = s >> 4, f = s & 7, i = w ? r * 8 + f : (7 - r) * 8 + f;
+                    if (t === K) { if (w) kw = i; else kb = i; continue; }
+                    let v = VAL[t] + PST[t][i];
+                    if (t === P) {
+                        const g = f + 1, ok = w ? (pbk[g - 1] >= r && pbk[g] >= r && pbk[g + 1] >= r) : (pw[g - 1] <= r && pw[g] <= r && pw[g + 1] <= r);
+                        if (ok) { const a = w ? 6 - r : r - 1; v += 8 + a * a * 5; }
+                        if (w ? pw[g] !== r : pbk[g] !== r) v -= 14;
+                        if (w ? pw[g - 1] < 0 && pw[g + 1] < 0 : pbk[g - 1] > 7 && pbk[g + 1] > 7) v -= 12;
+                    } else {
+                        npm += VAL[t];
+                        if (t === B) { if (w) bw++; else bb++; }
+                        if (t === R) { if (w ? pw[f + 1] < 0 : pbk[f + 1] > 7) v += (w ? pbk[f + 1] > 7 : pw[f + 1] < 0) ? 22 : 12; }
+                        if (t === B || t === R) { const D = t === B ? DB : DR; let mob = 0; for (let k = 0; k < 4; k++) for (let q = s + D[k]; !(q & 0x88); q += D[k]) { mob++; if (b[q]) break; } v += mob * 3 - 12; }
+                    }
+                    sc += w ? v : -v;
+                }
+                if (bw > 1) sc += 30; if (bb > 1) sc -= 30;
+                const e = Math.min(1, npm / 5200);
+                const shield = (k, c) => { let n = 0; for (const d of [-17, -16, -15]) { const q = k + d * c; if (!(q & 0x88) && b[q] === P * c) n++; } return n * 11; };
+                sc += e * (PST[6][kw] - PST[6][kb] + shield(kings[0], 1) - shield(kings[1], -1)) + (1 - e) * (PST[7][kw] - PST[7][kb]);
+                if (e < .35 && Math.abs(sc) > 250) {                          // oyun sonu: rakip şahı kenara sür, şahınla yaklaş
+                    const win = sc > 0 ? 1 : -1, l = kings[win > 0 ? 1 : 0], u = kings[win > 0 ? 0 : 1], lf = l & 7, lr = l >> 4;
+                    sc += win * (12 * (Math.abs(lf - 3.5) + Math.abs(lr - 3.5)) + 5 * (14 - Math.abs(lf - (u & 7)) - Math.abs(lr - (u >> 4))));
+                }
+                return Math.round(sc) * side + 8;
+            };
+            const SZ = 1 << 18, tk = new Int32Array(SZ), tk2 = new Int32Array(SZ), tm = new Int32Array(SZ), ts = new Int16Array(SZ), td = new Int8Array(SZ), tf = new Uint8Array(SZ);
+            const hist = new Int32Array(13 * 128), kill = new Int32Array(256), MATE = 30000, end = Date.now() + ms;
+            const old = []; (past || []).forEach(f => { load(f); old.push(h1); }); load(fen);
+            let nodes = 0, stop = false;
+            const rep = () => { for (let i = keys.length - 2; i >= 0 && i >= keys.length - half; i -= 2) if (keys[i] === h1) return true; let n = 0; for (let i = 0; i < old.length; i++) if (old[i] === h1) n++; return n >= 2 || (n >= 1 && keys.length > 0); };
+            const order = (l, hm, ply) => {
+                const v = l.map(m => { if (m === hm) return 1e9; const t = m >> 7 & 127, c = Math.abs(b[t]) || (m >> 17 === 1 ? P : 0); if (c) return 1e7 + VAL[c] * 16 - Math.abs(b[m & 127]); if (m >> 14 & 7) return 9e6 + VAL[m >> 14 & 7]; if (m === kill[ply * 2]) return 8e6; if (m === kill[ply * 2 + 1]) return 7e6; return hist[(b[m & 127] + 6) * 128 + t]; });
+                return l.map((m, i) => i).sort((x, y) => v[y] - v[x]).map(i => l[i]);
+            };
+            const quies = (al, be, d) => {
+                if ((++nodes & 1023) === 0 && Date.now() > end) stop = true;
+                if (stop) return 0;
+                const sp = evaluate(); if (sp >= be || d > 10) return sp; if (sp > al) al = sp;
+                for (const m of order(gen(true), 0, 127)) {
+                    const c = Math.abs(b[m >> 7 & 127]) || P;
+                    if (!(m >> 14 & 7) && sp + VAL[c] + 160 < al) continue;
+                    if (!make(m)) continue;
+                    const s = -quies(-be, -al, d + 1); undo(m);
+                    if (stop) return 0; if (s >= be) return s; if (s > al) al = s;
+                }
+                return al;
+            };
+            let rootBest = 0;
+            const search = (d, al, be, ply, nul) => {
+                if (ply && (half >= 100 || rep())) return 0;
+                const chk = attacked(kings[side > 0 ? 0 : 1], -side); if (chk) d++;
+                if (d <= 0) return quies(al, be, 0);
+                if ((++nodes & 1023) === 0 && Date.now() > end) stop = true;
+                if (stop || ply > 60) return 0;
+                const ix = h1 & (SZ - 1); let hm = 0;
+                if (tk[ix] === h1 && tk2[ix] === h2) {
+                    hm = tm[ix];
+                    if (ply && td[ix] >= d) { let s = ts[ix]; if (s > 29000) s -= ply; else if (s < -29000) s += ply; const f = tf[ix]; if (f === 1 || (f === 2 && s >= be) || (f === 3 && s <= al)) return s; }
+                }
+                if (nul && !chk && d >= 3 && ply && be < 29000) {
+                    let big = false; for (let s = 0; s < 120 && !big; s++) if (!(s & 0x88)) { const p = b[s] * side; if (p > P && p < K) big = true; }
+                    if (big && evaluate() >= be) {
+                        const e0 = ep; side = -side; h1 ^= S1; h2 ^= S2; if (ep >= 0) h1 ^= E1[ep]; ep = -1; const hf = half; half = 0;
+                        const s = -search(d - 3, -be, -be + 1, ply + 1, false);
+                        half = hf; ep = e0; if (ep >= 0) h1 ^= E1[ep]; side = -side; h1 ^= S1; h2 ^= S2;
+                        if (stop) return 0; if (s >= be) return be;
+                    }
+                }
+                let best = -MATE * 2, bm = 0, n = 0; const a0 = al;
+                for (const m of order(gen(false), hm, ply)) {
+                    const quiet = !b[m >> 7 & 127] && !(m >> 14), pc = b[m & 127];
+                    if (!make(m)) continue;
+                    n++; let s;
+                    if (n === 1) s = -search(d - 1, -be, -al, ply + 1, true);
+                    else {
+                        const r = quiet && !chk && d >= 3 && n > 4 ? (n > 14 ? 2 : 1) : 0;
+                        s = -search(d - 1 - r, -al - 1, -al, ply + 1, true);
+                        if (s > al && r) s = -search(d - 1, -al - 1, -al, ply + 1, true);
+                        if (s > al && s < be) s = -search(d - 1, -be, -al, ply + 1, true);
+                    }
+                    undo(m);
+                    if (stop) return 0;
+                    if (s > best) { best = s; bm = m; if (!ply) rootBest = m; }
+                    if (s > al) al = s;
+                    if (al >= be) { if (quiet) { if (kill[ply * 2] !== m) { kill[ply * 2 + 1] = kill[ply * 2]; kill[ply * 2] = m; } hist[(pc + 6) * 128 + (m >> 7 & 127)] += d * d; } break; }
+                }
+                if (!n) return chk ? -MATE + ply : 0;
+                tk[ix] = h1; tk2[ix] = h2; tm[ix] = bm; td[ix] = d; ts[ix] = best > 29000 ? best + ply : best < -29000 ? best - ply : best; tf[ix] = best >= be ? 2 : best > a0 ? 1 : 3;
+                return best;
+            };
+            let best = 0, depth = 0, score = 0;
+            for (let d = 1; d <= 40; d++) {
+                rootBest = 0;
+                const s = search(d, -MATE * 2, MATE * 2, 0, false);
+                if (rootBest) { best = rootBest; }                           // yarım kalan turda da ilk bakılan en iyi hamledir
+                if (stop) break;
+                score = s; depth = d;
+                if (Math.abs(s) > 29000 || Date.now() > end - ms * .45) break;
+            }
+            if (!best) return null;
+            const nm = s => 'abcdefgh'[s & 7] + (8 - (s >> 4));
+            return { from: nm(best & 127), to: nm(best >> 7 & 127), promotion: ' pnbrqk'[best >> 14 & 7].trim() || undefined, depth: depth, score: score, nodes: nodes };
+        }
+
+        // Motoru Worker'da çalıştırır; Worker açılamazsa kısa süreyle ana ekranda düşünür
+        let legendWorker = null, legendJob = 0;
+        function legendThink(fen, past, cb) {
+            const job = ++legendJob, local = () => { if (job === legendJob) setTimeout(() => cb(legendEngine(fen, past, 500)), 30); };
+            try {
+                if (!legendWorker) legendWorker = new Worker(URL.createObjectURL(new Blob([legendEngine.toString() + ';onmessage=e=>{const d=e.data;postMessage({job:d.job,move:legendEngine(d.fen,d.past,d.ms)})}'], { type: 'text/javascript' })));
+                let done = false;
+                const once = f => { if (!done) { done = true; f(); } };
+                const guard = setTimeout(() => once(() => { legendWorker.terminate(); legendWorker = null; local(); }), 6000);
+                legendWorker.onmessage = e => { if (e.data.job === job) once(() => { clearTimeout(guard); if (job === legendJob) cb(e.data.move); }); };
+                legendWorker.onerror = e => { if (e.preventDefault) e.preventDefault(); once(() => { clearTimeout(guard); legendWorker = null; local(); }); };
+                legendWorker.postMessage({ job: job, fen: fen, past: past, ms: 1400 });
+            } catch (e) { legendWorker = null; local(); }
         }
 
         function minimaxRoot(depth, game, isMaximizing) {
@@ -1731,7 +2005,9 @@
         function triggerGameOverModal(titleText, descText, noStreak) {
             const stEl = document.getElementById('game-over-streak');
             const firstToday = !noStreak && markStreak();
+            const won = firstToday && Object.values(SETS3D).find(x => x.need && x.need === streak.n && x.need === streak.best);
             stEl.innerText = noStreak ? '' : (firstToday ? '🔥 Günlük serin ' + streakNow() + ' gün oldu!' : '🔥 Günlük seri: ' + streakNow() + ' gün (bugünlük tamam)');
+            if (won) stEl.innerText += ' ' + won.name + ' takım açıldı! 🎁';
             const slowEnd = view3d && !!V3 && chessGame.in_checkmate();
             if (!slowEnd) setTimeout(() => playSound(matchResultType), 450);
             const eloEl = document.getElementById('game-over-elo');
@@ -1762,7 +2038,14 @@
             // 3D'de mat olunca pencere, şahın kırılması görüldükten sonra açılır
             clearTimeout(mateTimer);
             const showEnd = () => { document.getElementById('game-over-modal').classList.remove('hidden'); if (onlineMode) onlineRematchLabel(); };
-            if (slowEnd) mateTimer = setTimeout(() => { playSound(matchResultType); showEnd(); }, 3600); else showEnd();
+            document.getElementById('btn-replay3d').classList.toggle('hidden', !slowEnd);
+            if (slowEnd) {
+                const t0 = Date.now(), wait = () => {
+                    if (V3 && !V3.mateShown() && Date.now() - t0 < 9000) { mateTimer = setTimeout(wait, 150); return; }
+                    playSound(matchResultType); showEnd();
+                };
+                mateTimer = setTimeout(wait, 1500);
+            } else showEnd();
         }
 
         // Aynı zorlukta yeni maç: renkler rastgele (özel maçsa aynı başlangıç konumu)
@@ -2518,7 +2801,7 @@
                 chats: cleanChats(o.chats, 30),
                 settings: {
                     appTheme: str(s.appTheme, 20), boardTheme: str(s.boardTheme, 20),
-                    difficulty: ['easy', 'medium', 'hard'].includes(s.difficulty) ? s.difficulty : 'medium',
+                    difficulty: ['easy', 'medium', 'hard', 'legend'].includes(s.difficulty) ? s.difficulty : 'medium',
                     sound: s.sound !== false, elo: num(s.elo, 0, 4000, ELO_START), tutLv: num(s.tutLv, 0, 1000, 0), streak: cleanStreak(s.streak)
                 },
                 matches: o.matches.slice(0, 500).filter(m => m && typeof m === 'object').map(m => ({
@@ -3065,6 +3348,18 @@
             document.head.appendChild(s);
         }
 
+        function horseShape3d() {
+            const h = new THREE.Shape();
+            h.moveTo(-.25, .18);
+            h.bezierCurveTo(-.36, .5, -.28, .84, -.07, .99);
+            h.lineTo(-.04, 1.12); h.lineTo(.05, 1.0);
+            h.bezierCurveTo(.15, .96, .22, .87, .27, .77);
+            h.lineTo(.37, .64); h.quadraticCurveTo(.4, .54, .31, .52); h.lineTo(.2, .56);
+            h.quadraticCurveTo(.11, .61, .05, .57);
+            h.bezierCurveTo(.1, .46, .23, .38, .22, .18);
+            h.closePath();
+            return h;
+        }
         // Taş modelleri: her tür tek geometri (telefonlarda hızlı çizilsin diye)
         function pieceGeometries3d() {
             const V = (x, y) => new THREE.Vector2(x, y);
@@ -3094,19 +3389,75 @@
             out.q = merge(crown);
             out.k = merge([lathe([...base(.38, .22), [.15, .6], [.135, .92], [.24, .96], [.24, 1.0], [.16, 1.03], [.18, 1.12], [.235, 1.28], [.2, 1.32], [.06, 1.37], [0, 1.37]]),
                 at(new THREE.BoxGeometry(.07, .24, .07), 0, 1.47, 0), at(new THREE.BoxGeometry(.19, .07, .07), 0, 1.49, 0)]);
-            const h = new THREE.Shape();
-            h.moveTo(-.25, .18);
-            h.bezierCurveTo(-.36, .5, -.28, .84, -.07, .99);
-            h.lineTo(-.04, 1.12); h.lineTo(.05, 1.0);
-            h.bezierCurveTo(.15, .96, .22, .87, .27, .77);
-            h.lineTo(.37, .64); h.quadraticCurveTo(.4, .54, .31, .52); h.lineTo(.2, .56);
-            h.quadraticCurveTo(.11, .61, .05, .57);
-            h.bezierCurveTo(.1, .46, .23, .38, .22, .18);
-            h.closePath();
+            const h = horseShape3d();
             const head = new THREE.ExtrudeGeometry(h, { depth: .13, bevelEnabled: true, bevelThickness: .055, bevelSize: .035, bevelSegments: 3, curveSegments: 12 });
             head.translate(0, .03, -.065);
             out.n = merge([lathe([...base(.35, .25), [0, .3]]), head, ball(.03, .13, .86, .115), ball(.03, .13, .86, -.115)]);
             return out;
+        }
+
+        // --- 3D seçenekleri: savaş modu, taş takımı, arena (bu cihazda saklanır) ---
+        const SETS3D = {
+            klasik: { name: 'Klasik', need: 0, sw: 'linear-gradient(135deg,#fff3dc 50%,#3b3b45 50%)' },
+            ahsap:  { name: 'Ahşap',  need: 0, sw: 'linear-gradient(135deg,#dba970 50%,#4d2a18 50%)' },
+            cam:    { name: 'Cam',    need: 7, sw: 'linear-gradient(135deg,#e3f8ff 50%,#1f5f7d 50%)' },
+            buz:    { name: 'Buz',    need: 14, sw: 'linear-gradient(135deg,#c4ecff 50%,#2f6fb0 50%)' },
+            altin:  { name: 'Altın',  need: 30, sw: 'linear-gradient(135deg,#ffcf4d 50%,#2a2a32 50%)' }
+        };
+        const ARENAS3D = {
+            klasik: { name: 'Klasik', sw: 'radial-gradient(circle,#4b5563,#111827)' },
+            saray:  { name: 'Saray',  sw: 'linear-gradient(135deg,#7f1d1d 50%,#d9c7a0 50%)' },
+            lav:    { name: 'Lav',    sw: 'linear-gradient(135deg,#ff7a18,#7a1200)' },
+            buz:    { name: 'Buzul',  sw: 'linear-gradient(135deg,#e6f6ff,#6fb1d8)' },
+            uzay:   { name: 'Uzay',   sw: 'radial-gradient(circle at 70% 70%,#7c5cff 25%,#070918 30%)' }
+        };
+        let opt3d = { battle: true, set: 'klasik', arena: 'klasik' };
+        try {
+            const o = JSON.parse(storeGet('chess_3d_ayar')) || {};
+            opt3d = { battle: o.battle !== false, set: SETS3D[o.set] ? o.set : 'klasik', arena: ARENAS3D[o.arena] ? o.arena : 'klasik' };
+        } catch (e) {}
+        function setOpen3d(id) { return streak.best >= SETS3D[id].need; }
+        function set3dNow() { return setOpen3d(opt3d.set) ? opt3d.set : 'klasik'; }   // kilitli takım başka hesapta seçilmiş olabilir
+        function save3d() { storeSet('chess_3d_ayar', JSON.stringify(opt3d)); render3dOptions(); if (V3) V3.restyle(); }
+        function toggleBattle3d() { opt3d.battle = !opt3d.battle; save3d(); }
+        function pickSet3d(id) {
+            if (!setOpen3d(id)) {
+                document.getElementById('opt3d-note').innerText = SETS3D[id].name + ' takım ' + SETS3D[id].need + ' günlük seriyle açılır. En iyi serin: ' + streak.best + ' gün.';
+                return;
+            }
+            opt3d.set = id; save3d();
+        }
+        function pickArena3d(id) { opt3d.arena = id; save3d(); }
+        function open3dOptions() {
+            render3dOptions();
+            document.getElementById('modal-3d').classList.remove('hidden');
+        }
+        function render3dOptions() {
+            document.getElementById('opt3d-note').innerText = view3d ? 'Açılan takım, serin bozulsa da sende kalır.' : 'Bunlar maçı 3D oynarken görünür.';
+            document.getElementById('btn-battle3d').innerText = 'Savaş Modu: ' + (opt3d.battle ? 'Açık ⚔️' : 'Kapalı');
+            const fill = (id, list, on, click, locked) => {
+                document.getElementById(id).innerHTML = Object.keys(list).map(k => {
+                    const lk = locked && !setOpen3d(k);
+                    return '<button onclick="' + click + '(\'' + k + '\')" aria-pressed="' + (k === on) + '" class="py-2 px-1 rounded-xl border-2 text-white text-xs font-semibold ' + (k === on ? 'border-yellow-400 bg-emerald-900' : 'border-emerald-600 bg-emerald-800') + '">' +
+                        '<span class="block mx-auto mb-1 w-9 h-9 rounded-full border border-gray-900" style="background:' + list[k].sw + (lk ? ';opacity:.45' : '') + '"></span>' + list[k].name +
+                        (lk ? '<span class="block text-[11px] text-emerald-200 font-normal">🔒 ' + list[k].need + ' gün seri</span>' : '') + '</button>';
+                }).join('');
+            };
+            fill('opt3d-sets', SETS3D, set3dNow(), 'pickSet3d', true);
+            fill('opt3d-arenas', ARENAS3D, opt3d.arena, 'pickArena3d', false);
+        }
+        function battleOn() { return view3d && !!V3 && opt3d.battle; }
+
+        // Bitiş penceresinden: matı ağır çekimde, dönen kamerayla yeniden göster
+        function replayMate() {
+            if (!V3 || !view3d || !chessGame.in_checkmate()) return;
+            const m = document.getElementById('game-over-modal'), g = chessGame, skip = document.getElementById('btn-skip3d');
+            m.classList.add('hidden');
+            skip.classList.remove('hidden');
+            V3.replay(() => {
+                skip.classList.add('hidden');
+                if (chessGame === g && !document.getElementById('screen-game').classList.contains('hidden')) m.classList.remove('hidden');
+            });
         }
 
         function createBoard3d(box) {
@@ -3119,11 +3470,15 @@
             cv.style.cssText = 'width:100%;height:100%;display:block;touch-action:none;cursor:pointer';
             cv.setAttribute('aria-label', '3D satranç tahtası');
             box.insertBefore(cv, box.firstChild);
-            const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, .1, 60);
+            const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, .1, 90);
+            const V = (x, y, z) => new THREE.Vector3(x, y, z);
             const col = hex => new THREE.Color(hex).convertSRGBToLinear();
-            const mat = (hex, rough) => new THREE.MeshStandardMaterial({ color: col(hex), roughness: rough, metalness: .04 });
+            const mat = (hex, rough, more) => new THREE.MeshStandardMaterial(Object.assign({ color: col(hex), roughness: rough, metalness: .04 }, more));
+            const rnd = (a, b) => a + Math.random() * (b - a);
+            const S = (t, a, b) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
+            const UP = V(0, 1, 0);
 
-            scene.add(new THREE.HemisphereLight(0xffffff, 0x6b7280, .42));
+            const sky = new THREE.HemisphereLight(0xffffff, 0x6b7280, .42);
             const sun = new THREE.DirectionalLight(0xfff1dc, .72);
             sun.position.set(-5, 10, 4);
             sun.castShadow = true;
@@ -3132,9 +3487,10 @@
             sun.shadow.bias = -.0008; sun.shadow.normalBias = .02;
             const fill = new THREE.DirectionalLight(0xdfe9ff, .22);
             fill.position.set(6, 5, -5);
-            scene.add(sun, fill);
+            const flash = new THREE.PointLight(0xffe6a8, 0, 9);           // hep sahnede: sayısı değişirse gölgelendirici yeniden derlenir
+            scene.add(sky, sun, fill, flash);
 
-            // Tahta
+            // --- Tahta ---
             const mLight = mat('#ebecd0', .6), mDark = mat('#739552', .6), mFrame = mat('#064e3b', .55);
             const sqGeo = new THREE.BoxGeometry(1, .16, 1);
             for (let r = 1; r <= 8; r++) for (let f = 0; f < 8; f++) {
@@ -3165,9 +3521,44 @@
                 for (let i = 0; i < 8; i++) { label('ABCDEFGH'[i], i - 3.5, 4.25 * s, rot); label(String(i + 1), -4.25 * s, 3.5 - i, rot); }
             };
 
-            const geo = pieceGeometries3d(), mats = { w: mat('#fff3dc', .4), b: mat('#3b3b45', .36) };
+            // --- Taş takımları ---
+            const LOOK = {
+                klasik: { w: ['#fff3dc', .4], b: ['#3b3b45', .36], in: [.72, 2.4], bounce: .32, snd: 'tas' },
+                ahsap:  { w: ['#dba970', .62], b: ['#5a3019', .58], in: [1.25, 2.1], bounce: .22, snd: 'tahta' },
+                cam:    { w: ['#a9dcf0', .04, { transparent: true, opacity: .56, metalness: .15 }], b: ['#0f5673', .04, { transparent: true, opacity: .74, metalness: .1 }], in: [1, 1.5], bounce: .3, snd: 'cam', env: 1.1, dust: 12 },
+                buz:    { w: ['#bfeaff', .16, { transparent: true, opacity: .82, metalness: .05 }], b: ['#1f62ab', .16, { transparent: true, opacity: .88, metalness: .05 }], in: [1.2, 1.7], bounce: .2, snd: 'cam', env: .7, dust: 8 },
+                altin:  { w: ['#ffc845', .27, { metalness: .86 }], b: ['#3d3d49', .28, { metalness: .8 }], in: [1.15, 1.4], bounce: .14, snd: 'metal', env: 1.5 }
+            };
+            let envTex = null;
+            const env = () => {                                          // stüdyo ışığı: cam ve metal bunu yansıtır
+                if (envTex) return envTex;
+                const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+                const g = c.getContext('2d'), l = g.createLinearGradient(0, 0, 0, 128);
+                l.addColorStop(0, '#f2f5fa'); l.addColorStop(.46, '#b4bccb'); l.addColorStop(.54, '#8f8778'); l.addColorStop(1, '#5d564b');
+                g.fillStyle = l; g.fillRect(0, 0, 256, 128);
+                g.fillStyle = '#ffffff';
+                [[20, 14, 44, 26], [104, 8, 22, 40], [170, 18, 56, 18]].forEach(a => g.fillRect(...a));
+                const t = new THREE.CanvasTexture(c);
+                t.mapping = THREE.EquirectangularReflectionMapping; t.encoding = THREE.sRGBEncoding;
+                const pm = new THREE.PMREMGenerator(renderer);
+                envTex = pm.fromEquirectangular(t).texture;
+                pm.dispose(); t.dispose();
+                return envTex;
+            };
+            let look3 = null, lookId = '', mats = {};
+            const applySet = () => {
+                const id = set3dNow();
+                if (id === lookId) return;
+                lookId = id; look3 = LOOK[id];
+                const old = mats, mk = a => mat(a[0], a[1], Object.assign({}, a[2], look3.env ? { envMap: env(), envMapIntensity: look3.env } : null));
+                mats = { w: mk(look3.w), b: mk(look3.b) };
+                Object.values(pieces).forEach(m => { m.material = mats[m.userData.key[0]]; });
+                Object.values(old).forEach(m => m.dispose());
+            };
+
+            const geo = pieceGeometries3d();
             const pos = sq => ({ x: sq.charCodeAt(0) - 100.5, z: 4.5 - Number(sq[1]) });
-            const pieces = {};         // kare -> taş
+            const pieces = {};                                           // kare -> taş
             const anims = new Set();
             const marks = new THREE.Group();
             scene.add(marks);
@@ -3180,7 +3571,7 @@
                 m.castShadow = true; m.receiveShadow = true;
                 m.position.set(p.x, 0, p.z);
                 if (type === 'n') m.rotation.y = (color === 'w' ? Math.PI / 2 : -Math.PI / 2) + .65;
-                m.userData = { key: key, sq: sq };
+                m.userData = { key: key, sq: sq, q0: m.quaternion.clone() };
                 scene.add(m);
                 return m;
             };
@@ -3189,51 +3580,63 @@
                 anims.forEach(a => { if (a.m === m) anims.delete(a); });
                 m.userData.sq = sq;
                 if (d < .001 && Math.abs(m.position.y) < .001) return;
-                anims.add({ m: m, t0: 0, ms: Math.min(420, 180 + d * 60), from: m.position.clone(), to: p, hop: m.userData.key[1] === 'n' ? .9 : (m.position.y > .05 ? 0 : .12) });
+                anims.add({ m: m, t: 0, s: Math.min(.42, .18 + d * .06), from: m.position.clone(), to: p, hop: m.userData.key[1] === 'n' ? .9 : (m.position.y > .05 ? 0 : .12) });
             };
-            const vanish = m => { anims.forEach(a => { if (a.m === m) anims.delete(a); }); m.userData.sq = null; anims.add({ m: m, t0: 0, ms: 260, out: true }); };
+            const vanish = m => { anims.forEach(a => { if (a.m === m) anims.delete(a); }); m.userData.sq = null; anims.add({ m: m, t: 0, s: .26, out: true }); };
 
             // --- Kamera ---
-            const cam = { th: 0, ph: .74, r: 17.6 };
-            const look = { x: 0, z: 0 };
-            let camSide = null, dirty = false, dead = false, size = 0;
+            const cam = { th: 0, ph: .74, r: 17.6 }, look = { x: 0, z: 0 }, foc = { x: 0, z: 0, k: 0, on: false };
+            let camSide = null, dirty = false, dead = false, size = 0, shake = 0, rate = 1, lastNow = 0, clock = 0, tick = null;
             const placeCam = () => {
-                camera.position.set(look.x + Math.sin(cam.th) * Math.sin(cam.ph) * cam.r, Math.cos(cam.ph) * cam.r, look.z + Math.cos(cam.th) * Math.sin(cam.ph) * cam.r);
-                camera.lookAt(look.x, -.1, look.z);
+                const lx = look.x + (foc.x - look.x) * foc.k * .4, lz = look.z + (foc.z - look.z) * foc.k * .4, r = cam.r * (1 - .2 * foc.k);
+                camera.position.set(lx + Math.sin(cam.th) * Math.sin(cam.ph) * r, Math.cos(cam.ph) * r, lz + Math.cos(cam.th) * Math.sin(cam.ph) * r);
+                camera.lookAt(lx, -.1, lz);
             };
-            const resetCam = () => { look.x = look.z = 0; if (crash) crash.held = true; cam.th = playerColor === 'w' ? 0 : Math.PI; cam.ph = .74; cam.r = 17.6; placeCam(); draw(); };
-
+            const resetCam = () => {
+                look.x = look.z = 0; foc.on = false; foc.k = 0;
+                if (crash) crash.held = true;
+                cam.th = playerColor === 'w' ? 0 : Math.PI; cam.ph = .74; cam.r = 17.6;
+                placeCam(); draw();
+            };
             const fit = () => {
                 const w = Math.round(cv.clientWidth), h = Math.round(cv.clientHeight);
                 if (!w || !h) return false;
                 if (size !== w * 10000 + h) { size = w * 10000 + h; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
                 return true;
             };
-            const frameFn = now => {
-                dirty = false;
-                if (dead || !fit()) return;
-                anims.forEach(a => {
-                    if (!a.t0) a.t0 = now;
-                    const k = Math.min(1, (now - a.t0) / a.ms), e = k * k * (3 - 2 * k);
-                    if (a.out) { a.m.scale.setScalar(Math.max(.001, 1 - e)); if (k >= 1) scene.remove(a.m); }
-                    else a.m.position.set(a.from.x + (a.to.x - a.from.x) * e, a.from.y * (1 - e) + Math.sin(Math.PI * e) * a.hop, a.from.z + (a.to.z - a.from.z) * e);
-                    if (k >= 1) anims.delete(a);
-                });
-                if (crash && !crash.done) crashStep(now);
-                renderer.render(scene, camera);
-                if (anims.size || (crash && !crash.done)) draw();
-            };
-            const draw = () => { if (!dirty) { dirty = true; requestAnimationFrame(frameFn); } };
 
-            // --- Mat: yenilen şah parçalara ayrılır (kendi küçük katı cisim fiziğimiz) ---
-            let crash = null;          // { fen, king, sq, t, bodies, done }
-            const KING_H = { p: .9, r: .95, n: 1.15, b: 1.2, q: 1.4, k: 1.6 };
-            const rnd = (a, b) => a + Math.random() * (b - a);
-            const shardGeo = (tris) => {               // tris: [a,b,c, yönNormal | [na,nb,nc], renk]
-                const P = [], N = [], C = [], c = new THREE.Vector3();
+            // ================= SESLER =================
+            const thud = (vol, when) => {
+                if (!soundOn) return;
+                const t = when || 0, k = look3.snd;
+                if (k === 'cam') { for (let i = 0; i < 6; i++) playTone(rnd(2100, 5200), t + i * .028 + rnd(0, .03), rnd(.08, .22), 'triangle', vol * .16); playClick(t, vol * .5, 4200); }
+                else if (k === 'metal') { [1180, 1790, 2630].forEach((f, i) => playTone(f * rnd(.97, 1.03), t + i * .012, .45 - i * .1, 'triangle', vol * .17)); playClick(t, vol * .6, 1900); }
+                else { const n = Math.round(3 + vol * 4); for (let i = 0; i < n; i++) playClick(t + i * .033 + rnd(0, .03), vol * rnd(.35, .95), k === 'tahta' ? rnd(500, 1500) : rnd(1100, 3400)); }
+            };
+            const tap3 = vol => {
+                if (!soundOn) return;
+                if (look3.snd === 'cam') playTone(rnd(2600, 5600), 0, .07, 'triangle', vol * .3);
+                else if (look3.snd === 'metal') playTone(rnd(1500, 2900), 0, .12, 'triangle', vol * .35);
+                else playClick(0, vol, look3.snd === 'tahta' ? rnd(700, 1500) : rnd(1500, 3000));
+            };
+            const boom = vol => { if (soundOn) playTone(110, 0, .32, 'sine', vol, 38); };
+            const buzz = ms => { if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } };
+
+            // ================= KIRILMA: taşı kapalı katı parçalara böl =================
+            const FOOT = r => [[r, 0], [r, .06], [r * .94, .1], [r * .8, .13], [r * .84, .17], [r * .72, .22]];
+            const DOME = (r, y) => [-.8, -.4, 0, .4, .75, .95].map(s => [Math.sqrt(1 - s * s) * r, y + s * r]);
+            const PROF = {
+                p: { l: [...FOOT(.31), [.17, .3], [.12, .42], [.105, .52], [.2, .55], [.2, .58], ...DOME(.17, .74)], cuts: [0, .24, .56, .9], split: [4, 2, 3] },
+                r: { l: [...FOOT(.35), [.23, .3], [.2, .5], [.2, .66], [.27, .72], [.29, .74], [.29, .84]], cuts: [0, .24, .6, .84], split: [4, 3, 4] },
+                b: { l: [...FOOT(.34), [.19, .3], [.13, .5], [.11, .68], [.21, .71], [.21, .745], [.13, .78], [.185, .88], [.17, .98], [.1, 1.09], [.03, 1.2]], cuts: [0, .24, .62, .9, 1.2], split: [4, 2, 3, 2] },
+                q: { l: [...FOOT(.37), [.21, .3], [.14, .56], [.125, .84], [.23, .88], [.23, .92], [.15, .95], [.17, 1.06], [.25, 1.24], [.19, 1.25], [.1, 1.29], [.05, 1.39]], cuts: [0, .24, .56, .9, 1.12, 1.39], split: [4, 3, 3, 3, 3] },
+                k: { l: [...FOOT(.38), [.22, .3], [.15, .6], [.135, .92], [.24, .96], [.24, 1], [.16, 1.03], [.18, 1.12], [.235, 1.28], [.2, 1.32], [.06, 1.37]], cuts: [0, .24, .52, .86, 1.09, 1.37], split: [5, 3, 3, 4, 3] },
+                n: { l: [...FOOT(.35), [.25, .3]], cuts: [0, .3], split: [5] }
+            };
+            const solid = tris => {                                       // tris: [a, b, c, yön | [na, nb, nc], renk]
+                const P = [], N = [], C = [], c = V(0, 0, 0), e1 = V(), e2 = V(), fn = V();
                 tris.forEach(t => { c.add(t[0]).add(t[1]).add(t[2]); });
                 c.multiplyScalar(1 / (tris.length * 3));
-                const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), fn = new THREE.Vector3();
                 tris.forEach(([a, b, d, n, k]) => {
                     fn.crossVectors(e1.subVectors(b, a), e2.subVectors(d, a));
                     if (fn.lengthSq() < 1e-12) return;
@@ -3248,134 +3651,181 @@
                 g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
                 return { g: g, c: c };
             };
-            const kingShards = inner => {
-                const prof = [[.38, 0], [.38, .06], [.357, .1], [.304, .13], [.319, .17], [.274, .22], [.22, .3], [.15, .6], [.135, .92], [.24, .96], [.24, 1], [.16, 1.03], [.18, 1.12], [.235, 1.28], [.2, 1.32], [.06, 1.37]];
-                const rad = y => { for (let i = 1; i < prof.length; i++) if (y <= prof[i][1]) { const a = prof[i - 1], b = prof[i]; return a[0] + (b[0] - a[0]) * Math.max(0, (y - a[1]) / (b[1] - a[1])); } return .06; };
-                const cuts = [0, .24, .52, .86, 1.09, 1.37], split = [5, 3, 3, 4, 3], out = [];
-                const waves = cuts.map((y, i) => { const p = rnd(0, 6), q = rnd(0, 6), on = i > 0 && i < cuts.length - 1; return th => on ? y + .045 * Math.sin(2 * th + p) + .025 * Math.sin(5 * th + q) : y; });
+            const fromGeo = (g0, inner, isCut) => {                       // hazır geometriyi parçaya çevir
+                const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position, m = g.attributes.normal, l = [];
+                const v = i => V(p.getX(i), p.getY(i), p.getZ(i));
+                for (let i = 0; i < p.count; i += 3) { const n = V(m.getX(i), m.getY(i), m.getZ(i)); l.push([v(i), v(i + 1), v(i + 2), n, isCut && isCut(v(i), v(i + 1), v(i + 2)) ? inner : 1]); }
+                return solid(l);
+            };
+            const crumb = (inner, s, y, rad) => {
+                const th = rnd(0, 6.28), q = [0, 1, 2, 3].map(j => V(Math.cos(th) * rad + rnd(-s, s), y + (j === 3 ? s : rnd(-s, 0)), Math.sin(th) * rad + rnd(-s, s)));
+                const m = q[0].clone().add(q[1]).add(q[2]).add(q[3]).multiplyScalar(.25);
+                return solid([[0, 1, 2], [0, 1, 3], [1, 2, 3], [0, 2, 3]].map(f => [q[f[0]], q[f[1]], q[f[2]], q[f[0]].clone().add(q[f[1]]).add(q[f[2]]).multiplyScalar(1 / 3).sub(m), inner]));
+            };
+            const latheShards = (prof, cuts, split, inner, slash) => {
+                const rad = y => { for (let i = 1; i < prof.length; i++) if (y <= prof[i][1]) { const a = prof[i - 1], b = prof[i]; return a[0] + (b[0] - a[0]) * Math.max(0, (y - a[1]) / ((b[1] - a[1]) || 1)); } return prof[prof.length - 1][0]; };
+                const out = [];
+                const waves = cuts.map((y, i) => {
+                    const p = rnd(0, 6), q = rnd(0, 6), on = i > 0 && i < cuts.length - 1;
+                    return th => !on ? y : slash != null ? y + .2 * Math.cos(th - slash) : y + .04 * Math.sin(2 * th + p) + .022 * Math.sin(5 * th + q);
+                });
                 split.forEach((n, k) => {
                     const off = rnd(0, 6), edge = [];
-                    for (let i = 0; i < n; i++) { const a = off + (i + rnd(-.18, .18)) * 2 * Math.PI / n, s = rnd(0, 6); edge.push(t => a + .16 * Math.sin(5 * t + s)); }
+                    for (let i = 0; i < n; i++) { const a = off + (i + (n > 1 ? rnd(-.18, .18) : 0)) * 2 * Math.PI / n, s = rnd(0, 6); edge.push(t => a + (n > 1 ? .16 * Math.sin(5 * t + s) : 0)); }
                     for (let i = 0; i < n; i++) {
-                        const A = edge[i], B = i + 1 < n ? edge[i + 1] : t => edge[0](t) + 2 * Math.PI, U = 8, T = 9, tris = [];
-                        const pt = [], nr = [], ax = [];
+                        const A = edge[i], B = i + 1 < n ? edge[i + 1] : t => edge[0](t) + 2 * Math.PI, U = n === 1 ? 22 : n === 2 ? 12 : 8, T = n === 1 ? 14 : 8, tris = [], pt = [], nr = [], ax = [];
                         for (let t = 0; t <= T; t++) {
                             const f = t / T; pt.push([]); nr.push([]);
-                            ax.push(new THREE.Vector3(0, cuts[k] + (cuts[k + 1] - cuts[k]) * f, 0));
+                            ax.push(V(0, cuts[k] + (cuts[k + 1] - cuts[k]) * f, 0));
                             for (let u = 0; u <= U; u++) {
                                 const th = A(f) + (B(f) - A(f)) * u / U, y = waves[k](th) + (waves[k + 1](th) - waves[k](th)) * f, r = rad(y), dr = (rad(y + .012) - rad(y - .012)) / .024;
-                                pt[t].push(new THREE.Vector3(Math.cos(th) * r, y, Math.sin(th) * r));
-                                nr[t].push(new THREE.Vector3(Math.cos(th), -dr, Math.sin(th)).normalize());
+                                pt[t].push(V(Math.cos(th) * r, y, Math.sin(th) * r));
+                                nr[t].push(V(Math.cos(th), -dr, Math.sin(th)).normalize());
                             }
                         }
-                        const quad = (a, b, c, d, n1, n2, n3, n4) => { tris.push([a, b, c, [n1, n2, n3], 1], [b, d, c, [n2, n4, n3], 1]); };
                         for (let t = 0; t < T; t++) {
-                            for (let u = 0; u < U; u++) quad(pt[t][u], pt[t][u + 1], pt[t + 1][u], pt[t + 1][u + 1], nr[t][u], nr[t][u + 1], nr[t + 1][u], nr[t + 1][u + 1]);
-                            [[0, 1], [U, -1]].forEach(([u, s]) => {       // yan kırık yüzeyler
-                                const p = pt[t][u], nn = new THREE.Vector3(p.z * s, 0, -p.x * s);
+                            for (let u = 0; u < U; u++) {
+                                const a = pt[t][u], b = pt[t][u + 1], c = pt[t + 1][u], d = pt[t + 1][u + 1], n1 = nr[t][u], n2 = nr[t][u + 1], n3 = nr[t + 1][u], n4 = nr[t + 1][u + 1];
+                                tris.push([a, b, c, [n1, n2, n3], 1], [b, d, c, [n2, n4, n3], 1]);
+                            }
+                            if (n > 1) [[0, 1], [U, -1]].forEach(([u, s]) => {          // yan kırık yüzeyler
+                                const p = pt[t][u], nn = V(p.z * s, 0, -p.x * s);
                                 tris.push([ax[t], p, ax[t + 1], nn, inner], [p, pt[t + 1][u], ax[t + 1], nn, inner]);
                             });
                         }
                         for (let u = 0; u < U; u++) {
-                            tris.push([ax[0], pt[0][u], pt[0][u + 1], new THREE.Vector3(0, -1, 0), inner]);
-                            tris.push([ax[T], pt[T][u], pt[T][u + 1], new THREE.Vector3(0, 1, 0), inner]);
+                            tris.push([ax[0], pt[0][u], pt[0][u + 1], V(0, -1, 0), inner]);
+                            tris.push([ax[T], pt[T][u], pt[T][u + 1], V(0, 1, 0), inner]);
                         }
-                        out.push(shardGeo(tris));
+                        out.push(solid(tris));
                     }
                 });
-                const box3 = (w, h, d, y) => {
-                    const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(), p = g.attributes.position, m = g.attributes.normal, l = [];
-                    const v = i => new THREE.Vector3(p.getX(i), p.getY(i) + y, p.getZ(i));
-                    for (let i = 0; i < p.count; i += 3) l.push([v(i), v(i + 1), v(i + 2), new THREE.Vector3(m.getX(i), m.getY(i), m.getZ(i)), 1]);
-                    return l;
-                };
-                out.push(shardGeo([...box3(.07, .24, .07, 1.47), ...box3(.19, .07, .07, 1.49)]));      // tepedeki haç bütün kopar
-                for (let i = 0; i < 16; i++) {                                                           // kırıntılar
-                    const s = rnd(.025, .055), y = rnd(.25, 1.25), th = rnd(0, 6.28), q = [0, 1, 2, 3].map(j => new THREE.Vector3(Math.cos(th) * .1 + rnd(-s, s), y + (j === 3 ? s : rnd(-s, 0)), Math.sin(th) * .1 + rnd(-s, s)));
-                    const m = q[0].clone().add(q[1]).add(q[2]).add(q[3]).multiplyScalar(.25);
-                    out.push(shardGeo([[0, 1, 2], [0, 1, 3], [1, 2, 3], [0, 2, 3]].map(f => [q[f[0]], q[f[1]], q[f[2]], q[f[0]].clone().add(q[f[1]]).add(q[f[2]]).multiplyScalar(1 / 3).sub(m), inner])));
-                }
                 return out;
             };
-            const burst = () => {
-                const k = crash.king, white = k.userData.key[0] === 'w', x = k.position.x, z = k.position.z;
-                const m = mats[k.userData.key[0]].clone();
-                m.vertexColors = true;
-                crash.mat = m;
-                k.visible = false;
-                // Darbe yönü: matı yapan taştan şaha doğru
-                const h = chessGame.history({ verbose: true }), last = h[h.length - 1], from = last ? pos(last.to) : { x: 0, z: 0 };
-                let dx = x - from.x, dz = z - from.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
-                crash.bodies = kingShards(white ? .72 : 2.4).map(s => {
-                    const o = new THREE.Mesh(s.g, m), p = s.g.attributes.position, pts = [];
-                    o.castShadow = o.receiveShadow = true;
-                    o.position.set(x + s.c.x, s.c.y, z + s.c.z);
-                    scene.add(o);
-                    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {      // 26 yöndeki uç noktalar
-                        if (!a && !b && !c) continue;
+            const boxAt = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g; };
+            // Atın başı: yandan görünüşü doğrularla kesip kalınlaştırırız
+            const horseShards = (inner, one) => {
+                let polys = [horseShape3d().getPoints(8)];
+                const cut = (poly, a, b, c) => {
+                    const o = [];
+                    poly.forEach((p, i) => { const q = poly[(i + 1) % poly.length], dp = p.x * a + p.y * b - c, dq = q.x * a + q.y * b - c; if (dp >= 0) o.push(p); if (dp * dq < 0) { const t = dp / (dp - dq); o.push(new THREE.Vector2(p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t)); } });
+                    return o;
+                };
+                (one ? [[.45, .9, .55]] : [[.25, .97, .52], [.8, -.6, -.36], [-.3, .95, .8]]).forEach(([a, b, c]) => {
+                    polys = [].concat(...polys.map(p => [cut(p, a, b, c + rnd(-.03, .03)), cut(p, -a, -b, -c)]));
+                });
+                return polys.filter(p => p.length > 2 && Math.abs(THREE.ShapeUtils.area(p)) > .006).map(p => {
+                    const g = new THREE.ExtrudeGeometry(new THREE.Shape(p), { depth: .22, bevelEnabled: false });
+                    g.translate(0, .03, -.11);
+                    return fromGeo(g, inner, (a, b, c) => Math.abs(a.z - b.z) + Math.abs(b.z - c.z) > .05);
+                });
+            };
+            const shardsOf = (type, inner, style, dir) => {
+                const P = PROF[type], H = P.cuts[P.cuts.length - 1];
+                let out;
+                if (style === 'toz') out = [];
+                else if (style === 'yarim') out = type === 'n' ? [...latheShards(P.l, P.cuts, [1], inner), ...horseShards(inner, true)] : latheShards(P.l, [0, H * .5, H], [1, 1], inner, dir);
+                else {
+                    out = latheShards(P.l, P.cuts, P.split, inner);
+                    if (type === 'n') out.push(...horseShards(inner));
+                }
+                if (style !== 'toz') {
+                    if (type === 'k') out.push(solid([boxAt(.07, .24, .07, 0, 1.47, 0), boxAt(.19, .07, .07, 0, 1.49, 0)].reduce((l, g) => { const n = g.toNonIndexed(), p = n.attributes.position, m = n.attributes.normal, v = i => V(p.getX(i), p.getY(i), p.getZ(i)); for (let i = 0; i < p.count; i += 3) l.push([v(i), v(i + 1), v(i + 2), V(m.getX(i), m.getY(i), m.getZ(i)), 1]); return l; }, [])));
+                    if (type === 'r') for (let i = 0; i < 6; i++) { const g = boxAt(.15, .12, .1, 0, .89, .24); g.rotateY(i * Math.PI / 3); out.push(fromGeo(g, 1)); }
+                }
+                const n = (style === 'toz' ? 54 : style === 'yarim' ? 8 : type === 'k' ? 16 : 9) + (style === 'toz' ? 0 : look3.dust || 0);
+                for (let i = 0; i < n; i++) { const y = rnd(.08, H * .95); out.push(crumb(inner, style === 'toz' ? rnd(.03, .07) : rnd(.022, .052), y, style === 'toz' ? rnd(.02, .2) : .1)); }
+                return out;
+            };
+
+            // --- Katı cisim fiziği ---
+            const wrecks = new Set();
+            const breakPiece = (m, o) => {                                // o: { dir, push, up, spread, style, ttl }
+                const key = m.userData.key, inner = look3.in[key[0] === 'w' ? 0 : 1], mt = mats[key[0]].clone(), A = arena;
+                mt.vertexColors = true;
+                if (o.style === 'toz') { mt.emissive = col('#ffb52e'); mt.emissiveIntensity = .75; }
+                m.visible = false;
+                const px = m.position.x, py = m.position.y, pz = m.position.z, q0 = m.quaternion.clone(), tmp = V();
+                const w = { mat: mt, t: 0, acc: 0, slow: o.slow || 0, ttl: o.ttl || 0, clicks: 0, done: false, g: o.style === 'toz' ? A.g * .22 : A.g };
+                w.bodies = shardsOf(key[1], inner, o.style, o.style === 'yarim' ? Math.atan2(o.dir.x, o.dir.z) : 0).map((s, i) => {
+                    const c = tmp.copy(s.c).applyQuaternion(q0), b = new THREE.Mesh(s.g, mt), p = s.g.attributes.position, pts = [];
+                    b.castShadow = b.receiveShadow = true;
+                    b.quaternion.copy(q0);
+                    b.position.set(px + c.x, Math.max(.02, py + c.y), pz + c.z);
+                    scene.add(b);
+                    for (let a = -1; a <= 1; a++) for (let e = -1; e <= 1; e++) for (let d = -1; d <= 1; d++) {       // 26 yöndeki uç noktalar
+                        if (!a && !e && !d) continue;
                         let best = -1e9, bi = 0;
-                        for (let i = 0; i < p.count; i++) { const v = p.getX(i) * a + p.getY(i) * b + p.getZ(i) * c; if (v > best + 1e-6) { best = v; bi = i; } }
-                        const v = new THREE.Vector3().fromBufferAttribute(p, bi);
+                        for (let k = 0; k < p.count; k++) { const v = p.getX(k) * a + p.getY(k) * e + p.getZ(k) * d; if (v > best + 1e-6) { best = v; bi = k; } }
+                        const v = V().fromBufferAttribute(p, bi);
                         if (!pts.some(q => q.distanceToSquared(v) < 1e-6)) pts.push(v);
                     }
-                    const r = pts.reduce((t, q) => t + q.length(), 0) / pts.length, l = Math.hypot(s.c.x, s.c.z) || 1, out = rnd(.7, 1.9), up = s.c.y;
+                    const r = pts.reduce((t, q) => t + q.length(), 0) / pts.length, l = Math.hypot(c.x, c.z) || 1, out = rnd(.7, 1.9) * o.spread, up = c.y, ps = o.push * (.5 + up * .8) * rnd(.6, 1.35);
+                    const half = o.style === 'yarim' && r > .15, sd = half ? (i % 2 ? 1 : -1) * 1.15 : 0;          // ikiye bölününce yarımlar iki yana açılır
                     return {
-                        o: o, pts: pts, r: r, inv: 1 / (.4 * r * r), still: 0, sleep: false,
-                        v: new THREE.Vector3(s.c.x / l * out + dx * rnd(.3, 1.5) * (.4 + up), rnd(.4, 1.4) + up * 1.5, s.c.z / l * out + dz * rnd(.3, 1.5) * (.4 + up)),
-                        w: new THREE.Vector3(rnd(-7, 7), rnd(-7, 7), rnd(-7, 7))
+                        o: b, pts: pts, r: r, inv: 1 / (.4 * r * r), still: 0, sleep: false, melt: 0,
+                        v: V(c.x / l * out * (half ? .1 : 1) + o.dir.x * ps + o.dir.z * sd, (rnd(.4, 1.4) + up * 1.5) * o.up, c.z / l * out * (half ? .1 : 1) + o.dir.z * ps - o.dir.x * sd),
+                        w: half ? V(o.dir.x * sd * -2.2, 0, o.dir.z * sd * -2.2) : V(rnd(-7, 7), rnd(-7, 7), rnd(-7, 7))
                     };
                 });
-                if (soundOn) { for (let i = 0; i < 8; i++) playClick(i * .035 + rnd(0, .03), rnd(.25, .8), rnd(1100, 3400)); }
-                if (navigator.vibrate) { try { navigator.vibrate(60); } catch (e) {} }
+                wrecks.add(w);
+                return w;
             };
-            const rv = new THREE.Vector3(), cvl = new THREE.Vector3(), imp = new THREE.Vector3(), qd = new THREE.Quaternion();
-            const physics = dt => {
-                const bs = crash.bodies;
+            const dropWreck = w => { w.bodies.forEach(b => { scene.remove(b.o); b.o.geometry.dispose(); }); w.mat.dispose(); if (w.hot) w.hot.dispose(); wrecks.delete(w); };
+            const KING_H = { p: .9, r: .95, n: 1.15, b: 1.2, q: 1.4, k: 1.6 };
+            const rv = V(), cvl = V(), imp = V(), qd = new THREE.Quaternion();
+            const physics = (w, dt) => {
+                const bs = w.bodies, floor = arena.floor, tire = 1 + Math.max(0, w.t - 1.6) * 3;
                 bs.forEach(b => {
                     if (b.sleep) return;
                     const p = b.o.position;
-                    b.v.y -= 11 * dt;
+                    if (b.melt) {                                          // lava düştü: batar, kızarır, erir
+                        b.melt += dt; p.y -= .28 * dt; b.o.scale.setScalar(Math.max(.01, 1 - b.melt / 1.5));
+                        if (b.melt > 1.5) { b.sleep = true; b.o.visible = false; }
+                        return;
+                    }
+                    b.v.y -= w.g * dt;
                     p.addScaledVector(b.v, dt);
-                    const w = b.w.length();
-                    if (w > 1e-4) b.o.quaternion.premultiply(qd.setFromAxisAngle(rv.copy(b.w).multiplyScalar(1 / w), w * dt)).normalize();
-                    // Tahta yüzeyi
+                    const ws = b.w.length();
+                    if (ws > 1e-4) b.o.quaternion.premultiply(qd.setFromAxisAngle(rv.copy(b.w).multiplyScalar(1 / ws), ws * dt)).normalize();
                     let deep = 0, hits = 0;
                     b.pts.forEach(q => {
                         rv.copy(q).applyQuaternion(b.o.quaternion);
-                        const y = p.y + rv.y;
-                        if (y > 0 || y < -.3 || Math.abs(p.x + rv.x) > 4.5 || Math.abs(p.z + rv.z) > 4.5) return;
+                        const y = p.y + rv.y, on = Math.abs(p.x + rv.x) <= 4.5 && Math.abs(p.z + rv.z) <= 4.5 && y > -.3, h = on ? 0 : floor;
+                        if (h === null || y > h) return;
                         hits++;
-                        deep = Math.max(deep, -y);
+                        deep = Math.max(deep, h - y);
                         cvl.crossVectors(b.w, rv).add(b.v);
                         const vn = cvl.y;
                         if (vn >= 0) return;
-                        if (vn < -1.6 && crash.clicks < 14 && soundOn) { crash.clicks++; playClick(0, Math.min(.35, -vn * .07), rnd(1500, 3000)); }
-                        const j = -(1 + (vn < -.7 ? .32 : 0)) * vn / (1 + (rv.x * rv.x + rv.z * rv.z) * b.inv);
-                        const vt = Math.hypot(cvl.x, cvl.z), jt = vt > 1e-5 ? Math.min(.5 * j, vt / (1 + rv.lengthSq() * b.inv)) / vt : 0;
+                        if (vn < -1.6 && w.clicks < 14) { w.clicks++; tap3(Math.min(.35, -vn * .07)); }
+                        const j = -(1 + (vn < -.7 ? look3.bounce : 0)) * vn / (1 + (rv.x * rv.x + rv.z * rv.z) * b.inv);
+                        const vt = Math.hypot(cvl.x, cvl.z), jt = vt > 1e-5 ? Math.min(arena.mu * j, vt / (1 + rv.lengthSq() * b.inv)) / vt : 0;
                         imp.set(-cvl.x * jt, j, -cvl.z * jt);
                         b.v.add(imp);
                         b.w.addScaledVector(cvl.crossVectors(rv, imp), b.inv);
                     });
-                    const tire = 1 + Math.max(0, crash.t - 1.6) * 3;       // zamanla yorulup dururlar
-                    if (hits) { p.y += deep * .6; b.v.multiplyScalar(Math.max(0, 1 - .6 * tire * dt)); b.w.multiplyScalar(Math.max(0, 1 - 2.2 * tire * dt)); }
-                    // Öteki taşlara çarpınca seker
+                    if (hits) { p.y += Math.min(.2, deep * .6); const s = arena.mu < .2 ? .25 : 1; b.v.multiplyScalar(Math.max(0, 1 - .6 * tire * s * dt)); b.w.multiplyScalar(Math.max(0, 1 - 2.2 * tire * dt)); }
+                    // Ayaktaki taşlara çarpınca seker
                     Object.keys(pieces).forEach(sq => {
                         const m = pieces[sq];
-                        if (m === crash.king || p.y > KING_H[m.userData.key[1]]) return;
+                        if (!m.visible || p.y > KING_H[m.userData.key[1]] + m.position.y || p.y < m.position.y - .05) return;
                         const ex = p.x - m.position.x, ez = p.z - m.position.z, d = Math.hypot(ex, ez), min = (p.y < .3 ? .34 : .2) + b.r * .7;
                         if (d >= min || d < 1e-5) return;
-                        const nx = ex / d, nz = ez / d, vn = b.v.x * nx + b.v.z * nz;
-                        p.x += nx * (min - d) * .5; p.z += nz * (min - d) * .5;
+                        const nx = ex / d, nz = ez / d, vn = b.v.x * nx + b.v.z * nz, ps = Math.min(.03, (min - d) * .5);
+                        p.x += nx * ps; p.z += nz * ps;
                         if (vn < 0) { b.v.x -= 1.35 * vn * nx; b.v.z -= 1.35 * vn * nz; }
                     });
                     b.still = hits && b.v.lengthSq() < .02 && b.w.length() * b.r < .13 ? b.still + dt : 0;
                     if (b.still > .35) b.sleep = true;
-                    if (p.y < -9) { b.sleep = true; b.o.visible = false; }
+                    if (arena.melt !== null && p.y < arena.melt) {
+                        if (!w.hot) { w.hot = w.mat.clone(); w.hot.emissive = col('#ff5a10'); w.hot.emissiveIntensity = 1.6; }
+                        b.o.material = w.hot; b.melt = .001;
+                    } else if (p.y < -9) { b.sleep = true; b.o.visible = false; }
                 });
-                // Parçalar birbirini iter
-                if (crash.t > .4) for (let i = 0; i < bs.length; i++) for (let k = i + 1; k < bs.length; k++) {
+                if (w.t > .4) for (let i = 0; i < bs.length; i++) for (let k = i + 1; k < bs.length; k++) {       // parçalar birbirini iter
                     const a = bs[i], b = bs[k];
-                    if (a.sleep && b.sleep) continue;
+                    if ((a.sleep && b.sleep) || a.melt || b.melt || a.r + b.r < .16) continue;
                     rv.subVectors(b.o.position, a.o.position);
                     const d = rv.length(), min = (a.r + b.r) * .62;
                     if (d >= min || d < 1e-5) continue;
@@ -3385,79 +3835,360 @@
                     if (vn < 0) { a.v.addScaledVector(rv, vn * .55); b.v.addScaledVector(rv, -vn * .55); if (vn < -.25) a.sleep = b.sleep = false; }
                 }
             };
-            const crashStep = now => {
-                const c = crash, dt = Math.min(.034, c.last ? (now - c.last) / 1000 : 0);
-                c.last = now;
+            const stepWreck = (w, dt) => {
+                w.t += dt;
+                w.acc += dt * (w.t < w.slow ? .4 : 1);
+                while (w.acc >= 1 / 120) { physics(w, 1 / 120); w.acc -= 1 / 120; }
+                if (w.ttl && w.t > w.ttl) {                                 // yenen taşın kırıkları tahtayı doldurmasın
+                    const k = 1 - (w.t - w.ttl) / .5;
+                    if (k <= 0) { dropWreck(w); return; }
+                    w.bodies.forEach(b => { if (!b.melt) b.o.scale.setScalar(k); });
+                } else if (!w.ttl && (w.t > 7 || w.bodies.every(b => b.sleep))) w.done = true;
+            };
+
+            // ================= EFEKTLER =================
+            const fx = new Set();
+            const addFx = (o, life, f) => { scene.add(o); fx.add({ o: o, t: 0, life: life, f: f }); f(o, 0); };
+            const glow = (hex, op) => new THREE.MeshBasicMaterial({ color: col(hex), transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+            const dropFx = f => { scene.remove(f.o); f.o.geometry.dispose(); f.o.material.dispose(); fx.delete(f); };
+            const wave = (x, z, hex, R, life) => { const m = new THREE.Mesh(new THREE.RingGeometry(.8, 1, 40), glow(hex, .9)); m.rotation.x = -Math.PI / 2; m.position.set(x, .03, z); addFx(m, life, (o, k) => { o.scale.setScalar(.1 + R * (1 - (1 - k) * (1 - k))); o.material.opacity = .9 * (1 - k); }); };
+            const slash = (x, z, d) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .09), glow('#fff4c2', 1)); m.position.set(x, .62, z); m.rotation.set(0, Math.atan2(-d.z, d.x), .42); addFx(m, .28, (o, k) => { o.scale.set(.2 + k * 1.2, 1 - k, 1); o.material.opacity = 1 - k; }); };
+            const orb = (x, y, z, hex, R, life) => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), glow(hex, .8)); m.position.set(x, y, z); addFx(m, life, (o, k) => { o.scale.setScalar(.15 + R * Math.sqrt(k)); o.material.opacity = .8 * (1 - k); }); };
+
+            // ================= SAVAŞ MODU =================
+            let fight = null;
+            // [vuruş anı, bitiş]
+            const TIMES = { p: [.62, 1.5], n: [.95, 1.35], b: [.52, 1.0], r: [.66, 1.15], q: [1.0, 1.65], k: [1.15, 1.75] };
+            const startFight = (a, v, from, to, vsq, promo) => {
+                anims.forEach(x => { if (x.m === a || x.m === v) anims.delete(x); });
+                const A = pos(from), B = pos(to), C = pos(vsq), L = Math.hypot(B.x - A.x, B.z - A.z), LV = Math.hypot(C.x - A.x, C.z - A.z), type = a.userData.key[1];
+                fight = {
+                    a: a, v: v, A: A, B: B, C: C, L: L, type: type, t: 0, hit: false, broke: false, to: to, promo: promo, H: TIMES[type][0], E: TIMES[type][1],
+                    d: { x: (B.x - A.x) / L, z: (B.z - A.z) / L }, dv: { x: (C.x - A.x) / LV, z: (C.z - A.z) / LV }
+                };
+                fight.ax = V(fight.d.z, 0, -fight.d.x);                     // bu eksende + açı: ileri eğilme
+                fight.vx = V(fight.dv.z, 0, -fight.dv.x);
+                v.position.set(C.x, 0, C.z); v.quaternion.copy(v.userData.q0);
+                foc.x = C.x; foc.z = C.z; foc.on = true;
+            };
+            const pose = (m, ax, ang, spin) => { m.quaternion.setFromAxisAngle(ax, ang); if (spin) m.quaternion.multiply(qd.setFromAxisAngle(UP, spin)); m.quaternion.multiply(m.userData.q0); };
+            const strike = (f, o) => { f.broke = true; breakPiece(f.v, Object.assign({ dir: f.dv, push: 2, up: 1, spread: 1, style: '', ttl: 2.1 }, o)); thud(.75); };
+            const fightStep = dt => {
+                const f = fight, a = f.a, L = f.L;
+                f.t += dt;
+                const t = f.t, near = s => Math.max(0, 1 - s / L), first = !f.hit && t >= f.H;
+                if (first) f.hit = true;
+                let k = 0, y = 0, lean = 0, spin = 0, sq = 1;
+                if (f.type === 'p') {                                       // omuz atar, rakip devrilip kırılır
+                    k = near(.8) * S(t, 0, .34) + (near(.42) - near(.8)) * S(t, .46, .62) + (1 - near(.42)) * S(t, 1.02, f.E);
+                    y = .06 * Math.abs(Math.sin(t * 16)) * (t < .34 ? 1 : 0);
+                    lean = -.32 * S(t, .32, .46) + .85 * S(t, .5, .62) - .53 * S(t, .7, 1.05);
+                    if (first) { boom(.35); thud(.3); shake = .05; buzz(20); }
+                    if (f.hit && !f.broke) {
+                        const u = Math.min(1, (t - f.H) / .4), ang = 1.45 * u * u;
+                        f.v.position.set(f.C.x + f.dv.x * (.33 * (1 - Math.cos(ang)) + .1 * u), .33 * Math.sin(ang), f.C.z + f.dv.z * (.33 * (1 - Math.cos(ang)) + .1 * u));
+                        pose(f.v, f.vx, ang);
+                        if (u >= 1) { strike(f, { push: 1.1, up: .55, spread: .9 }); shake = .07; }
+                    }
+                } else if (f.type === 'n') {                                // havaya sıçrar, üstüne iner
+                    const u = Math.max(0, Math.min(1, (t - .24) / .71));
+                    k = u; y = 9.2 * u * (1 - u) * (u < 1 ? 1 : 0);
+                    sq = 1 - .24 * S(t, 0, .2) + .24 * S(t, .2, .3) - .2 * S(t, .93, .98) + .2 * S(t, 1.02, f.E);
+                    lean = -.5 * S(t, .2, .38) + 1.0 * S(t, .5, .88) - .5 * S(t, .94, 1.12);
+                    if (first) { strike(f, { push: .5, up: .75, spread: 2.3 }); boom(.8); shake = .22; wave(f.C.x, f.C.z, '#ffe9b0', 2.1, .5); buzz(60); }
+                } else if (f.type === 'b') {                                // çaprazdan kayar, ikiye böler
+                    k = -.32 / L * S(t, 0, .3) + (1 + .32 / L) * Math.pow(Math.max(0, Math.min(1, (t - .32) / .24)), 2);
+                    lean = -.25 * S(t, 0, .3) + .75 * S(t, .32, .46) - .5 * S(t, .62, f.E);
+                    if (first) { strike(f, { push: .55, up: .5, spread: 1, style: 'yarim', slow: .35 }); slash(f.C.x, f.C.z, f.dv); shake = .06; if (soundOn) playTone(2600, 0, .16, 'sawtooth', .07, 700); buzz(25); }
+                } else if (f.type === 'r') {                                // koçbaşı
+                    const u = Math.max(0, Math.min(1, (t - .4) / .26));
+                    k = -.5 / L * S(t, 0, .36) + (near(.5) + .5 / L) * u * u + (1 - near(.5)) * S(t, .66, 1.0);
+                    y = t < .4 ? .02 * Math.sin(t * 90) * S(t, .1, .36) : 0;
+                    lean = -.1 * S(t, 0, .36) + .22 * S(t, .42, .6) - .12 * S(t, .66, .9);
+                    if (first) { strike(f, { push: 4.6, up: 1.15, spread: .8 }); boom(.9); shake = .17; wave(f.C.x, f.C.z, '#ffd9a0', 1.3, .35); buzz(50); }
+                } else if (f.type === 'q') {                                // dönerek gelir, ışıkla toza çevirir
+                    k = near(1.0) * S(t, 0, .85) + (1 - near(1.0)) * S(t, 1.1, f.E);
+                    y = .55 * S(t, 0, .45) - .55 * S(t, 1.15, f.E);
+                    spin = Math.PI * 6 * S(t, 0, 1.05);
+                    lean = .16 * S(t, 0, .4) - .16 * S(t, .8, 1.1);
+                    if (!f.hit) { flash.position.set(f.C.x, 1.3, f.C.z); flash.intensity = .9 * S(t, .55, f.H); f.v.position.x = f.C.x + Math.sin(t * 90) * .02 * S(t, .5, f.H); }
+                    if (first) { strike(f, { push: .5, up: 1.6, spread: 1.5, style: 'toz', ttl: 1.5 }); orb(f.C.x, .6, f.C.z, '#ffd45e', 1.5, .45); wave(f.C.x, f.C.z, '#ffd45e', 2.6, .7); flash.intensity = 2.6; shake = .09; if (soundOn) [784, 1175, 1568, 2349].forEach((h, i) => playTone(h, i * .05, .4, 'sine', .14)); buzz(40); }
+                } else {                                                    // şah: ağır ağır yürür, tek vuruş
+                    k = near(.85) * (.5 * S(t, 0, .4) + .5 * S(t, .42, .82)) + (1 - near(.85)) * S(t, 1.3, f.E);
+                    y = .08 * (Math.sin(Math.PI * Math.min(1, t / .4)) * (t < .4 ? 1 : 0) + Math.sin(Math.PI * Math.min(1, Math.max(0, (t - .42) / .4))) * (t > .42 && t < .82 ? 1 : 0));
+                    lean = -.45 * S(t, .82, 1.04) + 1.2 * S(t, 1.06, 1.15) - .75 * S(t, 1.25, 1.6);
+                    if (first) { strike(f, { push: 2.4, up: .7, spread: 1.1, slow: .2 }); boom(.7); shake = .12; buzz(45); }
+                }
+                a.position.set(f.A.x + (f.B.x - f.A.x) * k, y, f.A.z + (f.B.z - f.A.z) * k);
+                a.scale.set(1 + (1 - sq) * .5, sq, 1 + (1 - sq) * .5);
+                pose(a, f.ax, lean, spin);
+                if (t >= f.H + .3) foc.on = false;
+                if (t >= f.E) {
+                    a.position.set(f.B.x, 0, f.B.z); a.scale.set(1, 1, 1); a.quaternion.copy(a.userData.q0);
+                    scene.remove(f.v); foc.on = false;
+                    if (f.promo) { scene.remove(a); pieces[f.to] = make(f.to, f.promo); wave(f.B.x, f.B.z, '#ffe28a', 1.4, .5); }
+                    fight = null;
+                    settle();                                               // sırada bekleyen hamle varsa şimdi oynanır
+                }
+            };
+
+            // ================= MAT: yenilen şah parçalanır =================
+            let crash = null;          // { fen, king, sq, t, bodies, done }
+            const burst = () => {
+                const h = chessGame.history({ verbose: true }), last = h[h.length - 1], from = last ? pos(last.to) : { x: 0, z: 0 };
+                let dx = crash.king.position.x - from.x, dz = crash.king.position.z - from.z; const d = Math.hypot(dx, dz) || 1;
+                crash.w = breakPiece(crash.king, { dir: { x: dx / d, z: dz / d }, push: .9, up: 1, spread: 1, style: '', slow: .45 });   // darbe, matı yapan taştan şaha doğru
+                crash.bodies = crash.w.bodies;
+                thud(1); boom(.6); buzz(60); shake = .08;
+            };
+            const crashStep = dt => {
+                const c = crash;
                 if (!c.bodies) {
-                    if ([...anims].some(a => !a.out)) return;          // önce mat yapan taş yerine otursun
+                    if (fight || [...anims].some(a => !a.out)) return;       // önce mat yapan taş yerine otursun
                     c.wait += dt;
                     const k = Math.min(1, c.wait / .45), p = pos(c.sq);
                     c.king.position.set(p.x + Math.sin(c.wait * 95) * .022 * k, 0, p.z + Math.cos(c.wait * 80) * .022 * k);
                     if (c.wait >= .45) burst();
-                } else {
-                    c.t += dt;
-                    c.acc += dt * (c.t < .45 ? .4 : 1);              // ilk an ağır çekim
-                    while (c.acc >= 1 / 120) { physics(1 / 120); c.acc -= 1 / 120; }
-                    if (c.t > 7 || c.bodies.every(b => b.sleep)) c.done = true;
-                }
+                } else { c.t += dt; c.done = c.w.done; }
                 if (c.zoom < 1 && !c.held) {
                     c.zoom = Math.min(1, c.zoom + dt / 1.1);
                     const e = c.zoom * c.zoom * (3 - 2 * c.zoom), p = pos(c.sq);
                     look.x = p.x * .75 * e; look.z = p.z * .75 * e;
                     cam.r = c.r0 + (Math.min(c.r0, 10.5) - c.r0) * e;
-                    placeCam();
                 }
             };
-            const mend = () => {                                       // yeni maç: her şeyi eski haline getir
-                if (!crash) return;
-                (crash.bodies || []).forEach(b => { scene.remove(b.o); b.o.geometry.dispose(); });
-                if (crash.mat) crash.mat.dispose();
-                crash.king.visible = true;
-                crash = null;
+            const clearAll = () => {                                         // her şeyi kaldır; sonraki dizilim baştan kurulur
+                anims.forEach(a => { if (a.out) scene.remove(a.m); });
+                anims.clear();
+                if (fight) scene.remove(fight.v, fight.a);
+                fight = null; crash = null; flash.intensity = 0; shake = 0;
+                [...wrecks].forEach(dropWreck); [...fx].forEach(dropFx);
+                Object.keys(pieces).forEach(sq => { scene.remove(pieces[sq]); delete pieces[sq]; });
                 resetCam();
             };
+
+            // ================= MAT TEKRARI =================
+            let replay = null;
+            const boardMap = () => { const w = {}; chessGame.board().forEach((row, r) => row.forEach((p, c) => { if (p) w['abcdefgh'[c] + (8 - r)] = p.color + p.type; })); return w; };
+            const startReplay = cb => {
+                if (replay) return;
+                const mv = chessGame.undo();
+                if (!mv) { cb(); return; }
+                const w = boardMap();
+                chessGame.move({ from: mv.from, to: mv.to, promotion: mv.promotion });
+                clearAll();
+                marks.children.slice().forEach(m => marks.remove(m));
+                Object.keys(w).forEach(sq => { pieces[sq] = make(sq, w[sq]); });
+                replay = { t: 0, cb: cb, played: false };
+                cam.ph = .98; cam.th -= .55; cam.r = 14.5;
+                rate = .45;
+                draw();
+            };
+            const endReplay = () => {
+                if (!replay) return;
+                const r = replay; replay = null; rate = 1;
+                settle();
+                r.cb();
+            };
+            const replayStep = real => {
+                const r = replay;
+                r.t += real;
+                cam.th += real * .24;
+                if (!r.played && r.t > .8) { r.played = true; settle(); if (!fight) tap3(.5); }
+                if (crash && crash.t > .7) rate = Math.min(1, rate + real * .5);
+                if ((crash && crash.t > 2.8) || r.t > 16) endReplay();
+            };
+
+            // ================= ARENALAR =================
+            const PHYS = { g: 11, mu: .5, floor: null, melt: null };
+            let arena = Object.assign({ id: '' }, PHYS), agroup = null;
+            const dotTex = () => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), l = g.createRadialGradient(16, 16, 0, 16, 16, 16); l.addColorStop(0, 'rgba(255,255,255,1)'); l.addColorStop(.35, 'rgba(255,255,255,.8)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); };
+            const cloud = (n, f, size, hex, op) => { const p = new Float32Array(n * 3); for (let i = 0; i < n; i++) p.set(f(i), i * 3); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ size: size, map: dotTex(), color: col(hex), transparent: true, opacity: op, depthWrite: false })); m.frustumCulled = false; return m; };
+            const lights = (s1, s2, si, d, di, f, fi) => { sky.color.set(s1); sky.groundColor.set(s2); sky.intensity = si; sun.color.set(d); sun.intensity = di; fill.color.set(f); fill.intensity = fi; };
+            const ARENA = {
+                klasik: () => { lights('#ffffff', '#6b7280', .42, '#fff1dc', .72, '#dfe9ff', .22); return { bg: 'radial-gradient(circle at 50% 35%,#4b5563,#111827 75%)' }; },
+                saray: g => {
+                    lights('#fff0d6', '#6b4a35', .45, '#ffe2b0', .78, '#ffd0a0', .25);
+                    const c = document.createElement('canvas'); c.width = c.height = 256;
+                    const x = c.getContext('2d');
+                    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? '#b9b0a0' : '#dedacf'; x.fillRect(i * 64, j * 64, 64, 64); x.strokeStyle = 'rgba(120,95,60,.35)'; x.strokeRect(i * 64, j * 64, 64, 64); x.strokeStyle = 'rgba(140,115,80,.28)'; x.beginPath(); x.moveTo(i * 64 + 6, j * 64 + (i * 23 % 50)); x.bezierCurveTo(i * 64 + 24, j * 64 + 40, i * 64 + 34, j * 64 + 8, i * 64 + 60, j * 64 + (j * 31 % 60)); x.stroke(); }
+                    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(7, 7); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+                    const fl = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: t, roughness: .35 })); fl.rotation.x = -Math.PI / 2; fl.position.y = -1.3; fl.receiveShadow = true; g.add(fl);
+                    const red = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 60), mat('#8f1d22', .95)); red.rotation.x = -Math.PI / 2; red.position.y = -1.29; red.receiveShadow = true; g.add(red);
+                    const gold = mat('#d6a23a', .35, { metalness: .8, envMap: env(), envMapIntensity: 1 }), stone = mat('#efe6d2', .5), wood = mat('#4a2413', .5);
+                    [-2.42, 2.42].forEach(px => { const s = new THREE.Mesh(new THREE.PlaneGeometry(.16, 60), gold); s.rotation.x = -Math.PI / 2; s.position.set(px, -1.285, 0); g.add(s); });
+                    const tb = new THREE.Mesh(new THREE.BoxGeometry(8.2, .95, 8.2), wood); tb.position.y = -.84; tb.castShadow = true; g.add(tb);
+                    const cols = [];
+                    for (let i = 0; i < 8; i++) {
+                        const q = new THREE.Group(), sh = new THREE.Mesh(new THREE.CylinderGeometry(.62, .72, 9, 18), stone), b1 = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.1, .5, 18), stone), b2 = new THREE.Mesh(new THREE.TorusGeometry(.76, .11, 8, 22), gold);
+                        sh.position.y = 3.4; b1.position.y = -1.05; b2.position.y = -.72; b2.rotation.x = Math.PI / 2; q.add(sh, b1, b2);
+                        const sx = i % 2 ? 1 : -1, sd = i >> 2, o = (i >> 1) % 2 ? 1 : -1;
+                        q.position.set(sd ? sx * 9.2 : sx * 5.4, 0, sd ? o * 5.4 : o * 9.2); g.add(q); cols.push(q);
+                    }
+                    return { bg: 'linear-gradient(#3a1518,#7a5a35)', floor: -1.3, before: () => cols.forEach(q => { q.visible = q.position.x * Math.sin(cam.th) + q.position.z * Math.cos(cam.th) < 2; }) };   // kameranın önünü kapatan sütunlar gizlenir
+                },
+                lav: g => {
+                    lights('#ffe6d6', '#ff4a10', .4, '#ffe0c0', .6, '#ff7a33', .4);
+                    const m = new THREE.ShaderMaterial({
+                        uniforms: { t: { value: 0 } },
+                        vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+                        fragmentShader: 'precision highp float;varying vec2 p;uniform float t;float h(vec2 q){q=fract(q*vec2(.1031,.1030));q+=dot(q,q.yx+33.33);return fract((q.x+q.y)*q.x);}float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){vec2 q=p*.42+40.;q+=vec2(n(q*.8+t*.10),n(q*.8-t*.08+9.))*1.5;float a=n(q*1.4+t*.05)*.62+n(q*3.1-t*.07)*.28+n(q*7.)*.10;float c=1.-smoothstep(.0,.13,abs(a-.5));float w=smoothstep(.52,.8,n(q*.6+t*.04));vec3 k=mix(vec3(.085,.022,.016),vec3(.32,.05,.015),a);k=mix(k,vec3(1.,.30,.03),clamp(c*.95+w*.8,0.,1.));k+=vec3(1.,.72,.22)*pow(c,5.)*.55;float d=length(p)/30.;gl_FragColor=vec4(k*(1.-.6*d*d),1.);}'
+                    });
+                    const l = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), m); l.rotation.x = -Math.PI / 2; l.position.y = -2.4; g.add(l);
+                    const rg = new THREE.CylinderGeometry(5.6, 7.2, 2.2, 26, 3), rp = rg.attributes.position;
+                    for (let i = 0; i < rp.count; i++) { const y = rp.getY(i), a = Math.atan2(rp.getZ(i), rp.getX(i)), s = 1 + .07 * Math.sin(a * 5 + y * 3) + .05 * Math.sin(a * 11 - y * 5); rp.setX(i, rp.getX(i) * s); rp.setZ(i, rp.getZ(i) * s); }
+                    const rock = new THREE.Mesh(rg.toNonIndexed(), mat('#2b211f', .95, { flatShading: true })); rock.geometry.computeVertexNormals(); rock.scale.set(.86, 1, .86); rock.position.y = -1.6; rock.receiveShadow = true; g.add(rock);
+                    const sp = cloud(90, () => [rnd(-13, 13), rnd(-2.3, 5), rnd(-13, 13)], .14, '#ffa040', .95), a = sp.geometry.attributes.position; g.add(sp);
+                    return { bg: 'linear-gradient(#2a0b06,#6b1a08)', melt: -2.25, move: (dt, T) => { m.uniforms.t.value = T; for (let i = 0; i < a.count; i++) { let y = a.getY(i) + dt * (.5 + i % 5 * .18); if (y > 5) y = -2.3; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(T * 1.4 + i) * dt * .25); } a.needsUpdate = true; } };
+                },
+                buz: g => {
+                    lights('#dcefff', '#6f9cbd', .4, '#f0f8ff', .5, '#a8dcff', .2);
+                    const pg = new THREE.PlaneGeometry(56, 56, 40, 40), pp = pg.attributes.position;
+                    for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i), d = Math.hypot(x, y); pp.setZ(i, S(d, 8, 16) * (1.1 + Math.sin(x * .7) * .7 + Math.cos(y * .6 + x * .2) * .8)); }
+                    const sn = new THREE.Mesh(pg.toNonIndexed(), mat('#b9d6ea', .7, { flatShading: true })); sn.geometry.computeVertexNormals(); sn.rotation.x = -Math.PI / 2; sn.position.y = -.62; sn.receiveShadow = true; g.add(sn);
+                    const im = mat('#7cc6ef', .12, { transparent: true, opacity: .85, envMap: env(), envMapIntensity: 1, flatShading: true }), low = [];
+                    for (let i = 0; i < 26; i++) { const a = i * 2.4 + rnd(-.2, .2), d = rnd(6.9, 11.5), h = rnd(.7, 2.3), q = new THREE.Mesh(new THREE.ConeGeometry(rnd(.22, .5), h, 5), im); q.position.set(Math.cos(a) * d, -.62 + h * .42, Math.sin(a) * d); q.rotation.set(rnd(-.35, .35), rnd(0, 3), rnd(-.35, .35)); q.castShadow = d < 8; g.add(q); low.push(q); }
+                    const fl = cloud(240, () => [rnd(-13, 13), rnd(-.6, 11), rnd(-13, 13)], .13, '#ffffff', .95), a = fl.geometry.attributes.position; g.add(fl);
+                    return { bg: 'linear-gradient(#5c93b8,#cfeaf8)', floor: -.62, mu: .05, before: () => low.forEach(q => { q.visible = q.position.x * Math.sin(cam.th) + q.position.z * Math.cos(cam.th) < 7.5; }), move: (dt, T) => { for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * (.7 + i % 7 * .12); if (y < -.6) y = 11; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(T + i) * dt * .3); } a.needsUpdate = true; } };
+                },
+                uzay: g => {
+                    lights('#cdd6ff', '#2a2350', .5, '#f2f4ff', .74, '#9a7bff', .5);
+                    const dir = R => { const u = rnd(-1, 1), a = rnd(0, 6.283), s = Math.sqrt(1 - u * u); return [Math.cos(a) * s * R, u * R, Math.sin(a) * s * R]; };
+                    const s1 = cloud(700, () => dir(rnd(34, 48)), .42, '#ffffff', .95), s2 = cloud(120, () => dir(rnd(30, 44)), .85, '#a9b8ff', .9); g.add(s1, s2);
+                    const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
+                    ['#5b3fa8', '#7c5cd6', '#8f74e6', '#6a4cc0', '#a58cf0', '#7655cf', '#5a3ea6', '#8a6be0', '#6f52c8'].forEach((h, i) => { x.fillStyle = h; x.beginPath(); x.moveTo(0, i * 15); for (let k = 0; k <= 256; k += 8) x.lineTo(k, i * 15 + Math.sin(k * Math.PI / 32 + i * 2) * 3); x.lineTo(256, 128); x.lineTo(0, 128); x.fill(); });
+                    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+                    const pl = new THREE.Mesh(new THREE.SphereGeometry(5, 36, 24), new THREE.MeshStandardMaterial({ map: t, roughness: .9 })), ring = new THREE.Mesh(new THREE.RingGeometry(6.3, 9.2, 64), new THREE.MeshBasicMaterial({ color: col('#cbb8ff'), transparent: true, opacity: .42, side: THREE.DoubleSide, depthWrite: false }));
+                    ring.rotation.x = 1.25; ring.rotation.y = .35;
+                    const w = new THREE.Group(), w2 = new THREE.Mesh(new THREE.SphereGeometry(1.8, 24, 16), mat('#d98a5a', .95)); w.add(pl, ring); w.position.set(11, -15, -20); w2.position.set(-13, -14, -14); g.add(w, w2);
+                    return { bg: 'radial-gradient(circle at 25% 20%,#2a1f5c,#070918 70%)', g: .85, move: (dt, T) => { pl.rotation.y = T * .06; s1.rotation.y = T * .004; } };
+                }
+            };
+            const applyArena = () => {
+                const id = opt3d.arena;
+                if (id === arena.id) return;
+                if (agroup) { scene.remove(agroup); agroup.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
+                agroup = new THREE.Group();
+                arena = Object.assign({ id: id }, PHYS, ARENA[id](agroup));
+                scene.add(agroup);
+                box.style.background = arena.bg;
+                wrecks.forEach(w => { if (!w.done || w === (crash && crash.w)) w.g = arena.g; });
+            };
+
+            // ================= ÇİZİM DÖNGÜSÜ =================
+            const frameFn = now => {
+                dirty = false;
+                if (dead || !fit()) return;
+                const gap = lastNow ? Math.max(0, now - lastNow) / 1000 : 0, real = Math.min(.034, gap), dt = real * rate;
+                lastNow = now;
+                clock += Math.min(.1, gap);
+                anims.forEach(a => {
+                    a.t += dt;
+                    const k = Math.min(1, a.t / a.s), e = k * k * (3 - 2 * k);
+                    if (a.out) { a.m.scale.setScalar(Math.max(.001, 1 - e)); if (k >= 1) scene.remove(a.m); }
+                    else a.m.position.set(a.from.x + (a.to.x - a.from.x) * e, a.from.y * (1 - e) + Math.sin(Math.PI * e) * a.hop, a.from.z + (a.to.z - a.from.z) * e);
+                    if (k >= 1) anims.delete(a);
+                });
+                if (fight) fightStep(dt);
+                [...wrecks].forEach(w => { if (!w.done) stepWreck(w, dt); });
+                if (crash && !crash.done) crashStep(dt);
+                [...fx].forEach(f => { f.t += dt; const k = f.t / f.life; if (k >= 1) dropFx(f); else f.f(f.o, k); });
+                if (flash.intensity > 0 && !(fight && fight.type === 'q' && !fight.hit)) flash.intensity = Math.max(0, flash.intensity - dt * 9);
+                if (replay) replayStep(real);
+                const want = foc.on && !(crash && crash.zoom > 0) ? 1 : 0;
+                if (foc.k !== want) { foc.k += Math.sign(want - foc.k) * Math.min(Math.abs(want - foc.k), real * 2.6); }
+                placeCam();
+                if (shake > .002) { camera.position.x += rnd(-shake, shake); camera.position.y += rnd(-shake, shake); shake *= Math.pow(.002, real); } else shake = 0;
+                if (arena.move) arena.move(Math.min(.1, gap), clock);
+                if (arena.before) arena.before();
+                renderer.render(scene, camera);
+                const busy = anims.size || fight || fx.size || replay || shake || flash.intensity > 0 || foc.k !== want || (crash && !crash.done) || [...wrecks].some(w => !w.done);
+                if (busy) draw();
+                else if (arena.move && !tick) tick = setTimeout(() => { tick = null; if (!document.hidden) draw(); }, 60);      // canlı arena: pil için saniyede ~15 kare
+            };
+            const draw = () => { if (!dirty) { dirty = true; requestAnimationFrame(frameFn); } };
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) draw(); });
 
             const theme = () => {
                 const st = getComputedStyle(document.documentElement), v = n => st.getPropertyValue(n).trim();
                 [[mLight, '--sq-light'], [mDark, '--sq-dark'], [mFrame, '--frame-bg']].forEach(([m, n]) => { if (v(n)) m.color.copy(col(v(n))); });
                 draw();
             };
+            // İlk vuruşta takılmasın: kırık malzemesini ve parça üretimini boş anda ısıt
+            let warmed = '', warmMesh = [];
+            const warm = () => {
+                if (dead || warmed === lookId || fight || crash) return;
+                warmed = lookId;
+                warmMesh.forEach(m => m.material.dispose());
+                const g = shardsOf('p', 1, '')[0].g;
+                warmMesh = [mats.w, mats.b].map(m => { const c = m.clone(); c.vertexColors = true; return new THREE.Mesh(g, c); }).concat(new THREE.Mesh(g, glow('#ffffff', .5)));
+                warmMesh.forEach(m => { m.receiveShadow = true; scene.add(m); });
+                renderer.compile(scene, camera);
+                warmMesh.forEach(m => scene.remove(m));
+                ['n', 'q', 'r'].forEach(t => shardsOf(t, 1, '').forEach(x => x.g.dispose()));
+            };
+            const restyle = () => { applySet(); applyArena(); setTimeout(warm, 700); draw(); };
 
-            const sync = () => {
-                if (crash && crash.fen !== chessGame.fen()) mend();
-                if (camSide !== playerColor) { camSide = playerColor; drawLabels(); resetCam(); }
-                const want = {};
-                chessGame.board().forEach((row, r) => row.forEach((p, c) => { if (p) want['abcdefgh'[c] + (8 - r)] = p.color + p.type; }));
-                const gone = [], fresh = [];
-                Object.keys(pieces).forEach(sq => { if (want[sq] !== pieces[sq].userData.key) gone.push(sq); });
-                Object.keys(want).forEach(sq => { if (!pieces[sq] || pieces[sq].userData.key !== want[sq]) fresh.push(sq); });
-                if (gone.length + fresh.length > 5) {          // yeni maç: baştan diz
-                    anims.forEach(a => { if (a.out) scene.remove(a.m); });
-                    anims.clear();
-                    Object.keys(pieces).forEach(sq => { scene.remove(pieces[sq]); delete pieces[sq]; });
-                    Object.keys(want).forEach(sq => { pieces[sq] = make(sq, want[sq]); });
-                } else {
-                    const loose = gone.map(sq => { const m = pieces[sq]; delete pieces[sq]; return m; });
-                    fresh.forEach(sq => {
-                        const i = loose.findIndex(m => m.userData.key === want[sq]);
-                        if (i >= 0) pieces[sq] = loose.splice(i, 1)[0]; else pieces[sq] = make(sq, want[sq]);
-                    });
-                    loose.forEach(vanish);
-                    Object.keys(pieces).forEach(sq => go(pieces[sq], sq));
-                }
+            // ================= OYUNLA EŞİTLEME =================
+            let game = null, seen = 0;
+            const drawMarks = () => {
                 marks.children.slice().forEach(m => marks.remove(m));
+                if (replay) return;
                 const mark = (sq, g, m, y) => { const o = new THREE.Mesh(g, m), p = pos(sq); o.rotation.x = -Math.PI / 2; o.position.set(p.x, y, p.z); marks.add(o); };
                 if (selectedSquare) mark(selectedSquare, gSel, mSel, .006);
-                possibleMoves.forEach(sq => mark(sq, want[sq] ? gRing : gDot, mMove, .01));
+                possibleMoves.forEach(sq => mark(sq, chessGame.get(sq) ? gRing : gDot, mMove, .01));
+            };
+            const settle = () => {
+                const want = boardMap(), gone = [], fresh = [], h = chessGame.history({ verbose: true }), last = h[h.length - 1], news = h.length > seen || !!replay;
+                seen = h.length;
+                Object.keys(pieces).forEach(sq => { if (want[sq] !== pieces[sq].userData.key) gone.push(sq); });
+                Object.keys(want).forEach(sq => { if (!pieces[sq] || pieces[sq].userData.key !== want[sq]) fresh.push(sq); });
+                if (gone.length + fresh.length > 5) {                        // yeni maç: baştan diz
+                    clearAll();
+                    Object.keys(want).forEach(sq => { pieces[sq] = make(sq, want[sq]); });
+                } else {
+                    let vs = null;
+                    if (news && last && last.captured && opt3d.battle && !document.hidden) {
+                        vs = last.flags.includes('e') ? last.to[0] + last.from[1] : last.to;
+                        const a = pieces[last.from], v = pieces[vs], mine = last.color, foe = mine === 'w' ? 'b' : 'w';
+                        if (!(a && v && a.userData.key === mine + last.piece && v.userData.key === foe + last.captured && gone.length === 2)) vs = null;
+                    }
+                    if (vs) {
+                        const a = pieces[last.from], v = pieces[vs];
+                        delete pieces[last.from]; delete pieces[vs];
+                        pieces[last.to] = a; a.userData.sq = last.to; v.userData.sq = null;
+                        startFight(a, v, last.from, last.to, vs, last.promotion ? want[last.to] : null);
+                        Object.keys(pieces).forEach(sq => { if (pieces[sq] !== a) go(pieces[sq], sq); });
+                    } else {
+                        const loose = gone.map(sq => { const m = pieces[sq]; delete pieces[sq]; return m; });
+                        fresh.forEach(sq => {
+                            const i = loose.findIndex(m => m.userData.key === want[sq]);
+                            if (i >= 0) pieces[sq] = loose.splice(i, 1)[0]; else pieces[sq] = make(sq, want[sq]);
+                        });
+                        loose.forEach(vanish);
+                        Object.keys(pieces).forEach(sq => go(pieces[sq], sq));
+                    }
+                }
                 if (!crash && chessGame.in_checkmate()) {
                     const sq = Object.keys(want).find(q => want[q] === chessGame.turn() + 'k');
-                    crash = { fen: chessGame.fen(), king: pieces[sq], sq: sq, wait: 0, t: 0, acc: 0, last: 0, bodies: null, clicks: 0, zoom: 0, r0: cam.r, held: false, done: false };
+                    crash = { fen: chessGame.fen(), king: pieces[sq], sq: sq, wait: 0, t: 0, w: null, bodies: null, zoom: 0, r0: cam.r, held: false, done: false };
                 }
+                draw();
+            };
+            const sync = () => {
+                if (game !== chessGame || (crash && crash.fen !== chessGame.fen())) {       // yeni maç
+                    game = chessGame; seen = chessGame.history().length;
+                    if (replay) { const r = replay; replay = null; rate = 1; r.cb(); }
+                    clearAll();
+                }
+                if (camSide !== playerColor) { camSide = playerColor; drawLabels(); resetCam(); }
+                drawMarks();
+                if (!fight && !replay) settle();                             // dövüş sürerken gelen hamle bitince oynanır
                 draw();
             };
 
             // --- Dokunma: taşa basıp sürükle = oyna, boş yere basıp sürükle = döndür, iki parmak = yakınlaştır ---
-            const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
+            const ray = new THREE.Raycaster(), ground = new THREE.Plane(V(0, 1, 0), 0), hit = V();
             const aim = e => { const b = cv.getBoundingClientRect(); ray.setFromCamera({ x: (e.clientX - b.left) / b.width * 2 - 1, y: 1 - (e.clientY - b.top) / b.height * 2 }, camera); };
             const groundSq = () => {
                 if (!ray.ray.intersectPlane(ground, hit)) return null;
@@ -3473,7 +4204,7 @@
                 if (g && possibleMoves.includes(g)) return g;
                 return p || g;
             };
-            const mine = sq => { const p = sq && chessGame.get(sq); return !!p && p.color === playerColor && chessGame.turn() === playerColor && !chessGame.game_over() && !onlineEnded; };
+            const mine = sq => { const p = sq && chessGame.get(sq); return !!p && !replay && p.color === playerColor && chessGame.turn() === playerColor && !chessGame.game_over() && !onlineEnded; };
             const touch = new Map();
             let act = null, pinch = 0;
             const dist = () => { const [a, b] = [...touch.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
@@ -3499,7 +4230,7 @@
                 if (!act.moved) {
                     if (Math.hypot(e.clientX - act.x, e.clientY - act.y) < 8) return;
                     act.moved = true;
-                    if (act.own && mine(act.sq) && pieces[act.sq]) {
+                    if (act.own && !fight && mine(act.sq) && pieces[act.sq]) {
                         if (selectedSquare !== act.sq) handleSquareClick(act.sq);
                         act.drag = pieces[act.sq];
                         anims.forEach(a => { if (a.m === act.drag) anims.delete(a); });
@@ -3519,7 +4250,7 @@
                 if (!had || !act || act.id !== e.pointerId) return;
                 if (e.type === 'pointercancel') { dropBack(); return; }
                 const a = act;
-                if (!a.moved) { act = null; if (a.sq) handleSquareClick(a.sq); return; }
+                if (!a.moved) { act = null; if (a.sq && !replay) handleSquareClick(a.sq); return; }
                 if (!a.drag) { act = null; return; }
                 aim(e);
                 const to = groundSq();
@@ -3530,10 +4261,11 @@
             cv.addEventListener('pointerup', up);
             cv.addEventListener('pointercancel', up);
             cv.addEventListener('contextmenu', e => e.preventDefault());
-            cv.addEventListener('wheel', e => { e.preventDefault(); cam.r = Math.max(8, Math.min(22, cam.r * (e.deltaY > 0 ? 1.08 : .93))); placeCam(); draw(); }, { passive: false });
+            cv.addEventListener('wheel', e => { e.preventDefault(); if (crash) crash.held = true; cam.r = Math.max(8, Math.min(22, cam.r * (e.deltaY > 0 ? 1.08 : .93))); placeCam(); draw(); }, { passive: false });
             cv.addEventListener('webglcontextlost', e => {
                 e.preventDefault();
                 dead = true; V3 = null; cv.remove();
+                if (replay) { const r = replay; replay = null; r.cb(); }
                 if (view3d) view3dFailed('3D görünüm kapandı. Maç 2D devam ediyor.');
             });
             window.addEventListener('resize', draw);
@@ -3545,8 +4277,13 @@
                 tip.classList.remove('hidden');
                 setTimeout(() => tip.classList.add('hidden'), 7000);
             }
+            restyle();
             theme();
-            return { sync: sync, theme: theme, reset: resetCam, _: { cam: cam, pieces: pieces, anims: anims, camera: camera, pos: pos, cv: cv, crash: () => crash } };
+            return {
+                sync: sync, theme: theme, reset: resetCam, restyle: restyle, replay: startReplay, skip: endReplay,
+                busy: () => !!fight || !!replay, mateShown: () => !!crash && crash.t > 2.4,
+                _: { cam: cam, pieces: pieces, anims: anims, camera: camera, pos: pos, cv: cv, crash: () => crash, fight: () => fight, wrecks: wrecks, replay: () => replay, scene: scene, renderer: renderer }
+            };
         }
 
         // --- Uygulama teması: menüler ve arayüz renkleri ---
@@ -3699,15 +4436,16 @@
             if (!mv) return;
             const f = mv.flags || '';
             const san = mv.san || '';
-            if (san.endsWith('#')) { playSound(mv.captured ? 'capture' : 'move'); return; } // mat: oyun sonu sesi ayrıca çalar
+            const cap = mv.captured && !battleOn();      // savaş modunda kırılma sesi vuruş anında çalar
+            if (san.endsWith('#')) { playSound(cap ? 'capture' : 'move'); return; } // mat: oyun sonu sesi ayrıca çalar
             if (san.endsWith('+')) {
-                playSound(mv.captured ? 'capture' : 'move');
+                playSound(cap ? 'capture' : 'move');
                 setTimeout(() => playSound('check'), 140);
                 return;
             }
             if (mv.promotion) playSound('promote');
             else if (f.includes('k') || f.includes('q')) playSound('castle');
-            else if (mv.captured) playSound('capture');
+            else if (cap) playSound('capture');
             else playSound('move');
         }
 
@@ -3730,7 +4468,7 @@
 
         function setDifficultyQuiet(d) {
             selectedDifficulty = d;
-            const labels = { easy: '🌱 Kolay', medium: '⚔️ Normal', hard: '🏆 Zor' };
+            const labels = { easy: '🌱 Kolay', medium: '⚔️ Normal', hard: '🏆 Zor', legend: '👑 Efsane' };
             ['selected-diff-badge', 'custom-diff-badge'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.innerText = 'Zorluk: ' + labels[d];
@@ -3780,7 +4518,7 @@
             if (s) {
                 applyAppTheme(s.appTheme);
                 applyBoardTheme(s.boardTheme);
-                if (['easy', 'medium', 'hard'].includes(s.difficulty)) setDifficultyQuiet(s.difficulty);
+                if (['easy', 'medium', 'hard', 'legend'].includes(s.difficulty)) setDifficultyQuiet(s.difficulty);
                 soundOn = (s.sound !== false);
                 if (typeof s.elo === 'number') playerElo = s.elo;
                 streak = cleanStreak(s.streak);
