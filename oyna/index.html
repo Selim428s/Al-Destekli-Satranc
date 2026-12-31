@@ -3806,11 +3806,18 @@
             if (first) { puz.last = dayKey(0); puz.n++; saveUserSettings(); }
             const up = markStreak();                       // bulmaca da günlük seriye sayılır
             setTimeout(() => playSound('win'), 350);
-            puzzleMsg('Şah mat! ' + (up ? '🔥 Günlük serin ' + streakNow() + ' gün oldu. ' : '') + 'Yeni bulmaca yarın.', 'text-emerald-400');
+            puzzleMsg('Şah mat! ' + (up ? '🔥 Günlük serin ' + streakNow() + ' gün oldu. ' : '') + 'Ana menüye dönülüyor…', 'text-emerald-400');
             renderPuzzle();
             renderPuzzleButton();
             award('bulmaca1');
             if (puz.n >= 7) award('bulmaca7');
+            // Sonuç okunsun diye kısa süre bekle, sonra ana menüye dön (oyuncu bu arada çıktıysa ya da baştan başladıysa dokunma)
+            const me = pz;
+            setTimeout(() => {
+                if (pz !== me || document.getElementById('screen-puzzle').classList.contains('hidden')) return;
+                pz = null;
+                showScreen('screen-main-menu');
+            }, 3000);
         }
         function renderPuzzleButton() {
             document.getElementById('btn-puzzle-state').innerText = puzzleSolved() ? 'Bugün çözüldü ✓' : '2 hamlede mat et';
