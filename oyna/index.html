@@ -109,6 +109,7 @@
                 </div>
                 <button id="btn-pin-widget" onclick="pinStreakWidget()" class="hidden w-full py-2 text-xs font-semibold text-emerald-100 bg-emerald-800 hover:bg-emerald-900 border border-emerald-600 rounded-xl">Seriyi telefonun ana ekranına ekle</button>
                 
+                <button id="btn-newyear" onclick="openNewYear()" class="hidden w-full py-3 text-white font-bold rounded-xl shadow-lg border-2 border-yellow-400 text-sm" style="background:linear-gradient(100deg,#8f1420,#14532d)"></button>
                 <div class="space-y-4 w-full">
                     <button onclick="showScreen('screen-play-menu')" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-lg">
                         Oyna
@@ -119,9 +120,10 @@
                     <button id="btn-friends" onclick="openFriends()" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-lg">
                         Arkadaşlar <span id="friends-badge" class="hidden inline-block align-middle bg-red-600 text-white text-xs font-bold rounded-full px-2 py-0.5">0</span>
                     </button>
-                    <button onclick="handleHistoryClick()" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-lg">
-                        Geçmiş Maçlar
-                    </button>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="handleHistoryClick()" class="py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-md">Geçmiş Maçlar</button>
+                        <button onclick="openAchievements()" class="py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-md">Başarımlar</button>
+                    </div>
                 <button id="btn-install" class="hidden w-full py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-amber-400 text-md">📲 Uygulamayı yükle</button>
                     <button onclick="exitApplication()" class="w-full py-4 bg-red-800 hover:bg-red-900 text-white font-bold rounded-xl shadow-lg transition transform active:scale-95 border border-red-600 text-lg">
                         Oyundan çık
@@ -136,6 +138,10 @@
                 <h2 class="text-2xl font-extrabold text-white mb-6">Oyun Modu</h2>
                 
                 <div class="space-y-4 w-full">
+                    <button id="btn-puzzle" onclick="openPuzzle()" class="w-full py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-semibold rounded-xl shadow-lg transition transform active:scale-95 border border-yellow-400 text-md">
+                        <span class="block">Günün bulmacası 🧩</span>
+                        <span id="btn-puzzle-state" class="block text-xs font-normal text-emerald-100"></span>
+                    </button>
                     <button onclick="showScreen('screen-single-menu')" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-semibold rounded-xl shadow-lg transition transform active:scale-95 border border-emerald-600 text-md px-2 flex items-center justify-center space-x-2">
                         <span>Tek kişi ile oyna (AI ile)</span>
                     </button>
@@ -227,6 +233,7 @@
                         Başla
                     </button>
                     <button data-view3d="menu" onclick="toggleView3d()" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-semibold rounded-xl shadow-lg transition border border-emerald-600 text-md">Maç görünümü: 2D</button>
+                    <div class="space-y-1 text-left"><div class="text-xs text-emerald-100">Oyuncu başına süre:</div><div data-clock-pick="ai" class="grid grid-cols-5 gap-1"></div></div>
                     <button onclick="showScreen('screen-difficulty-menu')" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-semibold rounded-xl shadow-lg transition border border-emerald-600 text-md">
                         Zorluğu ayarla
                     </button>
@@ -248,6 +255,10 @@
                 </div>
             </div>
 
+            <div id="clock-row" class="hidden w-full flex justify-between items-center mb-3 text-xs text-gray-300">
+                <div class="flex items-center gap-2 min-w-0"><span id="clock-opp"></span><span id="clock-opp-name" class="truncate"></span></div>
+                <div class="flex items-center gap-2"><span>Sen</span><span id="clock-me"></span></div>
+            </div>
             <div id="chessboard-container" class="board-frame w-full aspect-square bg-emerald-900 p-2 rounded-2xl shadow-2xl border-4 border-emerald-700 relative">
                 <div id="chessboard-grid" class="w-full h-full grid grid-cols-8 grid-rows-8 rounded-lg overflow-hidden shadow-inner"></div>
                 <div id="board3d" class="hidden absolute inset-0 rounded-xl overflow-hidden" style="background:radial-gradient(circle at 50% 35%,#4b5563,#111827 75%)">
@@ -291,6 +302,7 @@
                             <button id="online-col-w" onclick="onlineSetHostColor('w')" class="py-2 rounded-lg text-xs font-bold border transition">Beyaz</button>
                             <button id="online-col-b" onclick="onlineSetHostColor('b')" class="py-2 rounded-lg text-xs font-bold border transition">Siyah</button>
                         </div>
+                        <div class="space-y-1 text-left"><div class="text-xs text-emerald-100">Oyuncu başına süre:</div><div data-clock-pick="online" class="grid grid-cols-5 gap-1"></div></div>
                         <button id="btn-online-create" onclick="onlineCreateRoom()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow transition active:scale-95 border border-emerald-400 text-sm">Oda oluştur</button>
                         <div id="online-room-box" class="hidden text-center space-y-2">
                             <div class="text-[11px] text-emerald-200">Oda kodu (rakibine gönder):</div>
@@ -309,6 +321,33 @@
                 <button id="btn-online-test" onclick="testConnection()" class="text-xs font-semibold text-emerald-100 underline py-2">Bağlantıyı test et</button>
                 <div id="online-status" class="text-xs min-h-[1.25rem] text-emerald-100"></div>
                 <button onclick="onlineBack()" class="w-full py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-sm">Geri</button>
+            </div>
+        </div>
+
+        <!-- 7h. PUZZLE -->
+        <div id="screen-puzzle" class="hidden w-full flex flex-col items-center animate-fade-in max-w-lg">
+            <div class="w-full flex justify-between items-center gap-2 mb-3 bg-gray-900 p-3 rounded-xl border border-gray-800 shadow">
+                <div class="font-bold text-emerald-300 text-sm">Günün bulmacası</div>
+                <div id="pz-side" class="text-sm font-bold text-white"></div>
+            </div>
+            <div class="board-frame w-full aspect-square bg-emerald-900 p-2 rounded-2xl shadow-2xl border-4 border-emerald-700">
+                <div id="pz-grid" class="w-full h-full grid grid-cols-8 grid-rows-8 rounded-lg overflow-hidden shadow-inner"></div>
+            </div>
+            <div class="w-full mt-3 bg-gray-900 p-4 rounded-xl border border-gray-800 shadow"><p id="pz-msg" aria-live="polite"></p></div>
+            <div class="w-full mt-3 flex gap-2">
+                <button onclick="pz = null; showScreen('screen-play-menu')" class="flex-1 py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-sm">Geri</button>
+                <button id="btn-pz-again" onclick="loadPuzzle()" class="hidden flex-1 py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-sm">Baştan</button>
+                <button id="btn-pz-hint" onclick="puzzleHint()" class="flex-1 py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow border border-amber-400 text-sm">İpucu</button>
+            </div>
+        </div>
+
+        <!-- 7i. ACHIEVEMENTS -->
+        <div id="screen-achievements" class="hidden w-full flex flex-col items-center animate-fade-in">
+            <div class="bg-emerald-700 bg-opacity-95 backdrop-blur-md p-6 rounded-2xl shadow-2xl w-full border-2 border-emerald-500 space-y-4">
+                <div class="flex items-center justify-between"><h2 class="text-2xl font-extrabold text-white">Başarımlar</h2><span id="ach-count" class="text-sm font-bold text-yellow-300"></span></div>
+                <div id="ach-list" class="space-y-2 overflow-y-auto pr-1" style="max-height:62vh"></div>
+                <p class="text-xs text-emerald-100">Özel maçlar başarımlara sayılmaz.</p>
+                <button onclick="showScreen('screen-main-menu')" class="w-full py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-sm">Geri</button>
             </div>
         </div>
 
@@ -334,6 +373,7 @@
                         <div class="hidden space-y-2"><div class="text-xs font-bold text-emerald-200">Gelen istekler</div><div id="friend-in" class="space-y-2"></div></div>
                         <div class="hidden space-y-2"><div class="text-xs font-bold text-emerald-200">Arkadaşların</div><div id="friend-list" class="space-y-2"></div></div>
                         <div class="hidden space-y-2"><div class="text-xs font-bold text-emerald-200">Gönderdiğin istekler</div><div id="friend-out" class="space-y-2"></div></div>
+                        <div class="hidden space-y-2"><div class="text-xs font-bold text-emerald-200">Engellediklerin</div><div id="friend-bl" class="space-y-2"></div></div>
                         <p id="friend-empty" class="text-xs text-emerald-200 text-center py-4">Henüz arkadaşın yok. Arkadaşının hesap adını yazıp ekle.</p>
                     </div>
                 </div>
@@ -347,6 +387,8 @@
                 <div class="flex items-center gap-2">
                     <button onclick="openFriends()" class="px-3 py-2 bg-gray-800 text-gray-200 font-semibold rounded-xl border border-gray-700 text-sm">Geri</button>
                     <div class="flex-1 min-w-0"><div id="chat-name" class="font-bold text-white break-all"></div><div id="chat-state" class="text-xs text-emerald-200"></div></div>
+                    <button onclick="openReport()" class="px-2 py-2 bg-gray-800 text-gray-200 font-semibold rounded-xl border border-gray-700 text-xs">Şikâyet et</button>
+                    <button id="btn-chat-block" onclick="chatBlock(this)" class="px-2 py-2 bg-red-800 text-white font-semibold rounded-xl border border-red-600 text-xs">Engelle</button>
                 </div>
                 <div id="chat-log" class="bg-gray-900 rounded-xl p-3 space-y-2 overflow-y-auto" style="height:min(55vh,420px)"></div>
                 <div class="flex gap-2">
@@ -874,7 +916,7 @@
 
         function showScreen(screenId) {
 
-            const screens = ['screen-splash', 'screen-main-menu', 'screen-play-menu', 'screen-settings-menu', 'screen-themes', 'screen-difficulty-menu', 'screen-single-menu', 'screen-custom', 'screen-tutorial', 'screen-tutorial-map', 'screen-online', 'screen-friends', 'screen-chat', 'screen-game', 'screen-history'];
+            const screens = ['screen-splash', 'screen-main-menu', 'screen-play-menu', 'screen-settings-menu', 'screen-themes', 'screen-difficulty-menu', 'screen-single-menu', 'screen-custom', 'screen-tutorial', 'screen-tutorial-map', 'screen-online', 'screen-friends', 'screen-chat', 'screen-game', 'screen-history', 'screen-puzzle', 'screen-achievements'];
             screens.forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.classList.add('hidden');
@@ -1289,6 +1331,7 @@
             clearTimeout(mateTimer);
             clearTimeout(aiTimer);
             onlineCleanup();
+            startClock(0);
             showScreen('screen-main-menu');
         }
 
@@ -1305,6 +1348,8 @@
             possibleMoves = [];
             
             document.getElementById('my-color-text').innerText = (playerColor === 'w') ? 'Beyaz' : 'Siyah';
+            if (!onlineMode) onlineEnded = false;
+            startClock(onlineMode ? onlineTc : matchStartFen ? 0 : clockAi);
             showScreen('screen-game');
             renderGameBoard();
             recordCurrentPosition();
@@ -1481,7 +1526,7 @@
         }
 
         function aiMove() {
-            if (chessGame.game_over()) return;
+            if (chessGame.game_over() || onlineEnded) return;
             const aiColor = (playerColor === 'w') ? 'b' : 'w';
             if (chessGame.turn() !== aiColor) return;
 
@@ -1492,8 +1537,9 @@
             if (selectedDifficulty === 'legend') {
                 const g = chessGame, fen = g.fen(), hist = matchHistoryList.slice(0, -1).map(m => m.fen);
                 document.getElementById('ai-status').innerText = 'Efsane düşünüyor…';
-                legendThink(fen, hist, m => {
-                    if (chessGame !== g || g.fen() !== fen) return;                    // bu arada yeni maç açılmış
+                const think = ck ? Math.max(80, Math.min(1400, ck.ms[aiColor] / 35)) : 1400;
+                legendThink(fen, hist, think, m => {
+                    if (chessGame !== g || g.fen() !== fen || onlineEnded) return;                    // bu arada yeni maç açılmış
                     const l = g.moves({ verbose: true });
                     playAiMove((m && l.find(x => x.from === m.from && x.to === m.to && (!x.promotion || x.promotion === m.promotion))) || l[0]);
                 });
@@ -1754,8 +1800,8 @@
 
         // Motoru Worker'da çalıştırır; Worker açılamazsa kısa süreyle ana ekranda düşünür
         let legendWorker = null, legendJob = 0;
-        function legendThink(fen, past, cb) {
-            const job = ++legendJob, local = () => { if (job === legendJob) setTimeout(() => cb(legendEngine(fen, past, 500)), 30); };
+        function legendThink(fen, past, ms, cb) {
+            const job = ++legendJob, local = () => { if (job === legendJob) setTimeout(() => cb(legendEngine(fen, past, Math.min(ms, 500))), 30); };
             try {
                 if (!legendWorker) legendWorker = new Worker(URL.createObjectURL(new Blob([legendEngine.toString() + ';onmessage=e=>{const d=e.data;postMessage({job:d.job,move:legendEngine(d.fen,d.past,d.ms)})}'], { type: 'text/javascript' })));
                 let done = false;
@@ -1763,7 +1809,7 @@
                 const guard = setTimeout(() => once(() => { legendWorker.terminate(); legendWorker = null; local(); }), 6000);
                 legendWorker.onmessage = e => { if (e.data.job === job) once(() => { clearTimeout(guard); if (job === legendJob) cb(e.data.move); }); };
                 legendWorker.onerror = e => { if (e.preventDefault) e.preventDefault(); once(() => { clearTimeout(guard); legendWorker = null; local(); }); };
-                legendWorker.postMessage({ job: job, fen: fen, past: past, ms: 1400 });
+                legendWorker.postMessage({ job: job, fen: fen, past: past, ms: ms });
             } catch (e) { legendWorker = null; local(); }
         }
 
@@ -2013,6 +2059,7 @@
             const won = firstToday && Object.values(SETS3D).find(x => x.need && x.need === streak.n && x.need === streak.best);
             stEl.innerText = noStreak ? '' : (firstToday ? '🔥 Günlük serin ' + streakNow() + ' gün oldu!' : '🔥 Günlük seri: ' + streakNow() + ' gün (bugünlük tamam)');
             if (won) stEl.innerText += ' ' + won.name + ' takım açıldı! 🎁';
+            endAwards();
             const slowEnd = view3d && !!V3 && chessGame.in_checkmate();
             if (!slowEnd) setTimeout(() => playSound(matchResultType), 450);
             const eloEl = document.getElementById('game-over-elo');
@@ -2346,7 +2393,7 @@
                 clearInterval(onlinePingTimer);
                 onlinePingTimer = setInterval(onlinePingTick, 4000);
                 if (onlineRole === 'guest') {
-                    onlineSend({ t: 'hello', name: currentUser, v: 1 });
+                    onlineSend({ t: 'hello', name: currentUser, v: 2 });
                     setOnlineStatus('Bağlandı, maç hazırlanıyor...');
                 } else {
                     setOnlineStatus('Rakip bağlandı, maç hazırlanıyor...');
@@ -2395,17 +2442,21 @@
             switch (d.t) {
                 case 'hello': {
                     if (onlineRole !== 'host' || onlineStarted) return;
+                    if (isBlockedName(cleanName(d.name))) { onlineSend({ t: 'full' }); return; }
                     onlineOppName = cleanName(d.name);
+                    onlineTc = d.v >= 2 ? clockOnline : 0;                 // eski sürüm saati bilmez
                     const hostColor = onlineHostPref === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : onlineHostPref;
                     onlineHostColor = hostColor;
-                    onlineSend({ t: 'start', name: currentUser, color: hostColor === 'w' ? 'b' : 'w' });
+                    onlineSend({ t: 'start', name: currentUser, color: hostColor === 'w' ? 'b' : 'w', tc: onlineTc });
                     beginOnlineGame(hostColor);
+                    if (clockOnline && !onlineTc) friendToast('info', 'sure', 'Maç süresiz', 'Rakibinin sürümü eski. Süreli oynamak için oyununu güncellemeli.');
                     break;
                 }
                 case 'start':
                     if (onlineRole !== 'guest' || (onlineStarted && !onlineEnded)) return;
                     if (d.color !== 'w' && d.color !== 'b') return;
                     onlineOppName = cleanName(d.name);
+                    onlineTc = CLOCKS.includes(d.tc) ? d.tc : 0;
                     beginOnlineGame(d.color);
                     break;
                 case 'move':
@@ -2413,6 +2464,12 @@
                     break;
                 case 'resign':
                     if (onlineStarted && !onlineEnded) endOnlineGame('win', 'Kazandın', oppName() + ' teslim oldu.');
+                    break;
+                case 'flag':
+                    if (ck && onlineStarted && !onlineEnded) endByTime(playerColor === 'w' ? 'b' : 'w');
+                    break;
+                case 'flagged':
+                    if (ck && onlineStarted && !onlineEnded && chessGame.turn() === playerColor && ck.ms[playerColor] < 5000) endByTime(playerColor);
                     break;
                 case 'rematch':
                     if (!onlineStarted) return;
@@ -2443,8 +2500,9 @@
 
         // Kendi hamlemizden sonra: rakibe gönder, maç bitti mi bak (yapay zeka modunda AI'yı çağır)
         function afterPlayerMove(mv) {
+            moveAwards(mv);
             if (onlineMode) {
-                onlineSend({ t: 'move', from: mv.from, to: mv.to, promotion: mv.promotion || null, fen: chessGame.fen() });
+                onlineSend({ t: 'move', from: mv.from, to: mv.to, promotion: mv.promotion || null, fen: chessGame.fen(), ck: ck ? Math.max(0, Math.round(ck.ms[playerColor])) : undefined });
                 if (!checkGameOverConditions()) updateGameStatusText();
                 return;
             }
@@ -2464,6 +2522,7 @@
             const mv = chessGame.move({ from: m.from, to: m.to, promotion: promo });
             if (!mv) { onlineDesync(); return; }
             if (typeof m.fen === 'string' && m.fen.split(' ').slice(0, 4).join(' ') !== chessGame.fen().split(' ').slice(0, 4).join(' ')) { onlineDesync(); return; }
+            if (ck && typeof m.ck === 'number' && m.ck >= 0) ck.ms[mv.color] = Math.min(m.ck, ck.turn === mv.color ? ck.from : ck.ms[mv.color]);
             matchHistoryList.push({ move: mv, fen: chessGame.fen(), color: mv.color, piece: mv.piece, to: mv.to, captured: mv.captured });
             recordCurrentPosition();
             playMoveSound(mv);
@@ -2573,7 +2632,7 @@
         function maybeStartRematch() {
             if (onlineRole !== 'host' || !onlineRematch.me || !onlineRematch.opp) return;
             onlineHostColor = (onlineHostColor === 'w') ? 'b' : 'w';
-            onlineSend({ t: 'start', name: currentUser, color: onlineHostColor === 'w' ? 'b' : 'w' });
+            onlineSend({ t: 'start', name: currentUser, color: onlineHostColor === 'w' ? 'b' : 'w', tc: onlineTc });
             beginOnlineGame(onlineHostColor);
         }
 
@@ -2807,7 +2866,7 @@
                 settings: {
                     appTheme: str(s.appTheme, 20), boardTheme: str(s.boardTheme, 20),
                     difficulty: ['easy', 'medium', 'hard', 'legend'].includes(s.difficulty) ? s.difficulty : 'medium',
-                    sound: s.sound !== false, elo: num(s.elo, 0, 4000, ELO_START), tutLv: num(s.tutLv, 0, 1000, 0), streak: cleanStreak(s.streak)
+                    sound: s.sound !== false, elo: num(s.elo, 0, 4000, ELO_START), tutLv: num(s.tutLv, 0, 1000, 0), streak: cleanStreak(s.streak), ach: cleanAch(s.ach), puz: cleanPuz(s.puz)
                 },
                 matches: o.matches.slice(0, 500).filter(m => m && typeof m === 'object').map(m => ({
                     date: str(m.date, 40), title: str(m.title, 40), details: str(m.details, 200),
@@ -2847,6 +2906,8 @@
             saveUserSettings();
             renderStreak();
             pushStreakToPhone(true);
+            streakAwards();
+            renderNewYear();
             return true;
         }
 
@@ -2871,7 +2932,7 @@
         // ====================================================================
         // ARKADAŞLAR: hesap adıyla istek, sohbet, maça davet (cihazdan cihaza)
         // ====================================================================
-        let F = { list: [], out: [], in: [], no: [] };   // arkadaşlar, giden ve gelen istekler, reddedilenler
+        let F = { list: [], out: [], in: [], no: [], bl: [] };   // arkadaşlar, giden ve gelen istekler, reddedilenler
         let chats = {}, chatWith = null;
         let friendPeerState = 'wait';                    // wait | on | other | off
         const fLinks = {}, fTrying = {}, fReqConn = {}, fInvites = {};
@@ -2888,7 +2949,8 @@
             const people = a => (Array.isArray(a) ? a : []).filter(x => x && typeof x.name === 'string' && x.name.trim() && x.name.length <= 20 && KEY_RE.test(x.key)).slice(0, 100)
                 .map(x => ({ name: x.name, key: x.key, sent: !!x.sent, unread: Number.isInteger(x.unread) ? Math.max(0, x.unread) : 0 }));
             o = o || {};
-            return { list: people(o.list), out: people(o.out), in: people(o.in).slice(0, 20), no: (Array.isArray(o.no) ? o.no : []).filter(k => KEY_RE.test(k)).slice(-50) };
+            return { list: people(o.list), out: people(o.out), in: people(o.in).slice(0, 20), no: (Array.isArray(o.no) ? o.no : []).filter(k => KEY_RE.test(k)).slice(-50),
+                bl: (Array.isArray(o.bl) ? o.bl : []).filter(x => x && typeof x.name === 'string' && x.name.trim() && x.name.length <= 20).slice(-200).map(x => ({ name: x.name })) };
         }
         function cleanChats(o, keep) {
             const r = {};
@@ -3006,6 +3068,7 @@
             if (d.t === 'freq' || d.t === 'fhi') {
                 // Adın sahibi olmayan bağlantı o adla konuşamaz
                 if (typeof d.name !== 'string' || !d.name.trim() || d.name.length > 20 || acctPeerId(d.name) !== conn.peer) return;
+                if (isBlockedName(d.name)) { fSend(conn, { t: d.t === 'freq' ? 'frej' : 'fno' }); return; }
             }
             const low = d.name && typeof d.name === 'string' ? fLow(d.name) : '';
             switch (d.t) {
@@ -3102,6 +3165,7 @@
             const inp = document.getElementById('friend-name'), name = inp.value.trim(), low = fLow(name);
             if (!name) { friendMsg('Arkadaşının hesap adını yaz.', true); return; }
             if (low === fLow(currentUser)) { friendMsg('Kendini ekleyemezsin.', true); return; }
+            if (isBlockedName(name)) { friendMsg('Bu kişiyi engelledin. Önce engelini kaldır.', true); return; }
             if (fFind(F.list, low)) { friendMsg('Bu kişi zaten arkadaşın.', true); return; }
             if (fFind(F.in, low)) { inp.value = ''; friendAnswer(low, true); return; }
             if (fFind(F.out, low)) { friendMsg('Bu kişiye zaten istek gönderdin.', true); return; }
@@ -3237,7 +3301,8 @@
             if (chatWith) document.getElementById('chat-state').innerText = fLinks[chatWith] ? 'Çevrimiçi' : 'Çevrimdışı';
             const G = 'flex-1 bg-emerald-600 border-emerald-400', D = 'bg-gray-700 border-gray-500';
             const put = (id, items) => { const el = document.getElementById(id); el.replaceChildren(...items); el.parentElement.classList.toggle('hidden', !items.length); };
-            put('friend-in', F.in.map(r => friendRow(r.name, '', [['Onayla', () => friendAnswer(fLow(r.name), true), G], ['Reddet', () => friendAnswer(fLow(r.name), false), 'flex-1 ' + D]])));
+            put('friend-in', F.in.map(r => friendRow(r.name, '', [['Onayla', () => friendAnswer(fLow(r.name), true), G], ['Reddet', () => friendAnswer(fLow(r.name), false), 'flex-1 ' + D], ['Engelle', () => blockPerson(r.name), 'bg-red-800 border-red-600']])));
+            put('friend-bl', F.bl.map(r => friendRow(r.name, '', [['Engeli kaldır', () => unblock(fLow(r.name)), D]])));
             put('friend-out', F.out.map(r => friendRow(r.name, r.sent ? 'Cevap bekleniyor' : 'Henüz ulaşmadı', [['İsteği geri al', () => friendCancel(fLow(r.name)), D]])));
             // Silme onayı açıkken listeyi yenileme
             if (!document.querySelector('#friend-list [data-sure="1"]') || !F.list.length) put('friend-list', F.list.slice().sort((a, b) => (!!fLinks[fLow(b.name)]) - (!!fLinks[fLow(a.name)]) || a.name.localeCompare(b.name, 'tr')).map(f => {
@@ -3401,38 +3466,481 @@
             return out;
         }
 
+        // ====================================================================
+        // SÜRELİ MAÇ: iki tarafın saati; sıra kimdeyse onun süresi azalır
+        // ====================================================================
+        const CLOCKS = [0, 1, 3, 5, 10];
+        let clockAi = 0, clockOnline = 0, onlineTc = 0;     // dakika; 0 = süresiz
+        let ck = null;                                      // { ms: {w, b}, last, turn, from }
+        function pickClock(kind, m) {
+            if (!CLOCKS.includes(m)) return;
+            if (kind === 'ai') clockAi = m; else clockOnline = m;
+            storeSet('chess_sure', JSON.stringify({ ai: clockAi, online: clockOnline }));
+            renderClockPick();
+        }
+        function renderClockPick() {
+            document.querySelectorAll('[data-clock-pick]').forEach(el => {
+                const kind = el.dataset.clockPick, on = kind === 'ai' ? clockAi : clockOnline;
+                el.innerHTML = CLOCKS.map(m => '<button onclick="pickClock(\'' + kind + '\',' + m + ')" aria-pressed="' + (m === on) + '" class="py-2 rounded-lg text-xs font-bold border transition ' +
+                    (m === on ? 'bg-amber-600 border-amber-400 text-white' : 'bg-emerald-800 border-emerald-600 text-emerald-100') + '">' + (m ? m + ' dk' : 'Yok') + '</button>').join('');
+            });
+        }
+        try { const o = JSON.parse(storeGet('chess_sure')) || {}; if (CLOCKS.includes(o.ai)) clockAi = o.ai; if (CLOCKS.includes(o.online)) clockOnline = o.online; } catch (e) {}
+
+        function startClock(min) {
+            ck = min ? { min: min, ms: { w: min * 60000, b: min * 60000 }, last: Date.now(), turn: 'w', from: min * 60000 } : null;
+            document.getElementById('clock-row').classList.toggle('hidden', !ck);
+            document.getElementById('clock-opp-name').innerText = onlineMode ? oppName() : 'Yapay zeka';
+            renderClock();
+        }
+        function clockText(ms) {
+            ms = Math.max(0, ms);
+            if (ms < 10000) return (Math.floor(ms / 100) / 10).toFixed(1).replace('.', ',');
+            const s = Math.ceil(ms / 1000);
+            return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+        }
+        function renderClock() {
+            if (!ck) return;
+            const over = !chessGame || onlineEnded || chessGame.game_over(), opp = playerColor === 'w' ? 'b' : 'w';
+            [['clock-me', playerColor], ['clock-opp', opp]].forEach(([id, c]) => {
+                const el = document.getElementById(id), run = !over && chessGame.turn() === c, low = ck.ms[c] < 10000;
+                el.innerText = clockText(ck.ms[c]);
+                el.className = 'px-3 py-1 rounded-lg text-xl font-extrabold tabular-nums ' + (low ? 'bg-red-700 text-white' : run ? 'bg-emerald-500 text-gray-900' : 'bg-gray-800 text-gray-300');
+            });
+        }
+        // Geçen süreyi sıradaki oyuncunun saatinden düşer
+        function clockTick() {
+            if (!ck || !chessGame) return;
+            const now = Date.now(), gone = now - ck.last, t = chessGame.turn();
+            ck.last = now;
+            if (onlineEnded || chessGame.game_over() || document.getElementById('screen-game').classList.contains('hidden')) { renderClock(); return; }
+            if (t !== ck.turn) { ck.turn = t; ck.from = ck.ms[t]; }
+            const paused = (V3 && view3d && V3.busy()) || (!onlineMode && document.hidden);      // dövüş sahnesi kimsenin süresinden yemez
+            if (!paused) ck.ms[t] -= gone;
+            renderClock();
+            if (ck.ms[t] > 0) return;
+            if (t === playerColor) { if (onlineMode) onlineSend({ t: 'flag' }); endByTime(t); }
+            else if (!onlineMode) endByTime(t);
+            else if (ck.ms[t] < -5000) { onlineSend({ t: 'flagged' }); endByTime(t); }           // rakip cihaz haber vermediyse
+        }
+        setInterval(clockTick, 100);
+        function endByTime(loser) {
+            if (!ck || onlineEnded || chessGame.game_over()) return;
+            ck.ms[loser] = 0;
+            renderClock();
+            clearTimeout(aiTimer);
+            const win = loser === 'w' ? 'b' : 'w';
+            const bare = !chessGame.board().some(r => r.some(p => p && p.color === win && p.type !== 'k'));
+            if (bare) endOnlineGame('draw', 'Berabere', 'Süre bitti ama karşı tarafın mat edecek taşı yok.');
+            else if (loser === playerColor) endOnlineGame('lose', 'Kaybettin', 'Süren bitti.');
+            else endOnlineGame('win', 'Kazandın', oppNameCap() + ' süresini bitirdi.');
+        }
+
+        // ====================================================================
+        // BAŞARIMLAR: hesaba kaydedilir; özel maçlar sayılmaz (konum kurulabildiği için)
+        // ====================================================================
+        const ACHS = {
+            zafer:   ['🏆', 'İlk zafer', 'Bir maç kazan'],
+            terfi:   ['👑', 'Terfi', 'Bir piyonu son sıraya ulaştır'],
+            kombo4:  ['🔥', 'Kombo ustası', 'Aynı taşla 4 taş ye'],
+            kombo7:  ['🌈', 'Gökkuşağı', 'Aynı taşla 7 taş ye. Neon takım açılır'],
+            atmat:   ['🐴', 'Atla mat', 'Son hamleyi atla yaparak mat et'],
+            piyonmat:['♟️', 'Küçük kahraman', 'Piyonla mat et'],
+            simsek:  ['⚡', 'Şimşek', '15 hamle içinde mat et'],
+            sure:    ['⏱️', 'Zamana karşı', 'Süreli bir maç kazan'],
+            zor:     ['⚔️', 'Zoru başardın', 'Zor seviyeyi yen'],
+            efsane:  ['💎', 'Efsane avcısı', 'Efsane seviyeyi yen. Zümrüt takım açılır'],
+            dost:    ['🤝', 'Dostluk maçı', 'İki kişilik bir maç bitir'],
+            bulmaca1:['🧩', 'İlk bulmaca', 'Günün bulmacasını çöz'],
+            bulmaca7:['🧠', 'Bulmaca kurdu', '7 bulmaca çöz'],
+            seri7:   ['📅', 'Bir hafta', '7 günlük seri yap'],
+            seri30:  ['🗓️', 'Bir ay', '30 günlük seri yap']
+        };
+        let ach = {}, puz = { last: '', n: 0 };            // kazanılan başarımlar, bulmaca ilerlemesi
+        function cleanAch(o) { const r = {}; if (o && typeof o === 'object') Object.keys(ACHS).forEach(k => { if (typeof o[k] === 'string') r[k] = o[k].slice(0, 10); }); return r; }
+        function cleanPuz(o) { return o && typeof o === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(o.last) ? { last: o.last, n: Number.isInteger(o.n) && o.n > 0 ? Math.min(o.n, 100000) : 0 } : { last: '', n: 0 }; }
+        function award(id) {
+            if (ach[id]) return;
+            ach[id] = dayKey(0);
+            saveUserSettings();
+            friendToast('info', 'basarim-' + id, ACHS[id][0] + ' Başarım: ' + ACHS[id][1], ACHS[id][2]);
+            const box = document.querySelector('[data-toast="info|basarim-' + id + '"]');
+            if (box) { box.lastChild.remove(); box.onclick = () => box.remove(); }        // küçük kutu: dokununca veya kendiliğinden kapanır
+        }
+        function streakAwards() { if (streak.best >= 7) award('seri7'); if (streak.best >= 30) award('seri30'); }
+        function moveAwards(mv) {
+            if (matchStartFen || !mv || mv.color !== playerColor) return;
+            if (mv.promotion) award('terfi');
+            if (!mv.captured) return;
+            const n = comboState(matchHistoryList.map(x => x.move))[playerColor].n;
+            if (n >= 4) award('kombo4');
+            if (n >= 7) award('kombo7');
+        }
+        function endAwards() {
+            if (matchStartFen) return;
+            if (onlineMode) award('dost');
+            if (matchResultType !== 'win') return;
+            award('zafer');
+            if (ck) award('sure');
+            if (!onlineMode && selectedDifficulty === 'hard') award('zor');
+            if (!onlineMode && selectedDifficulty === 'legend') award('efsane');
+            if (!chessGame.in_checkmate()) return;
+            const mine = matchHistoryList.filter(x => x.color === playerColor), last = mine[mine.length - 1];
+            if (!last) return;
+            if (last.piece === 'n') award('atmat');
+            if (last.piece === 'p' && !(last.move && last.move.promotion)) award('piyonmat');
+            if (mine.length <= 15) award('simsek');
+        }
+        function openAchievements() {
+            const ids = Object.keys(ACHS), got = ids.filter(k => ach[k]);
+            document.getElementById('ach-count').innerText = got.length + ' / ' + ids.length;
+            document.getElementById('ach-list').innerHTML = ids.map(k => '<div class="flex items-center gap-3 text-left rounded-xl p-3 border ' + (ach[k] ? 'bg-emerald-900 border-yellow-400' : 'bg-emerald-800 border-emerald-600') + '">' +
+                '<span class="text-3xl" style="' + (ach[k] ? '' : 'filter:grayscale(1);opacity:.45') + '">' + ACHS[k][0] + '</span><span class="flex-1"><span class="block text-sm font-bold text-white">' + ACHS[k][1] + '</span><span class="block text-xs text-emerald-100">' + ACHS[k][2] + '</span></span>' +
+                (ach[k] ? '<span class="text-xs font-bold text-yellow-300">Kazanıldı</span>' : '') + '</div>').join('');
+            showScreen('screen-achievements');
+        }
+
+        // ====================================================================
+        // GÜNÜN BULMACASI: 2 hamlede mat. Hepsinin tek doğru ilk hamlesi var (motorla doğrulandı)
+        // ====================================================================
+        const PUZZLES = [
+            '6k1/2p3p1/1p1p2Q1/p7/8/8/PPP2PPP/R5K1 w - -|a1e1',
+            '3N4/3R4/1p6/p1p1k1B1/3p4/3P4/PPP2PPP/6K1 w - -|g2g4',
+            '2k1b1nr/pNp4p/2Q2p2/6p1/3P2P1/1P2B3/P1P4P/R3K1R1 w Q -|b7d6',
+            '7k/1b3pp1/p7/4P3/4r2p/3n3P/8/6K1 b - -|e4e1',
+            'r3k3/1bQ2p1p/pp1B1nr1/3Pq3/4P2P/2N2N2/PPP3P1/2KR1B1R w q -|f3e5',
+            '4Q3/1Rb3p1/5k1p/3R4/3P4/P2P4/3Bq2P/6K1 w - -|d5d6',
+            '8/8/1B6/4K3/6P1/P7/P2Q3P/k7 w - -|b6d4',
+            '1nb2rk1/1pp3pp/8/5p2/1q1b1B2/3P1K2/n5PP/5B1R b - -|b4e1',
+            '8/1pp3pp/Pp6/3k4/8/2K5/7r/1r6 b - -|b7a6',
+            '2r1k2r/1p3pp1/1p1p3p/8/5p1b/P7/2q5/K1B5 b k -|h4f6',
+            '8/2Q4p/kp4p1/5P2/P6P/1P6/2P2PP1/2KR4 w - -|d1d6',
+            '8/5Q2/ppp2p1k/R4p2/2P4p/4P3/1P3PPP/3R2K1 w - -|a5f5',
+            '8/1k1N1p2/7p/1B2P3/R7/P6p/8/2R3K1 w - -|b5a6',
+            '3r4/kpp5/p4p2/2P5/6P1/7n/4r2P/2R4K b - -|d8d2',
+            '1R1B4/5p1k/p5p1/2QP1pP1/2N4p/P3P3/P5PP/6KR w - -|d8f6',
+            '8/2P5/k7/3P1p2/1R1P1P2/P7/1P4PP/6K1 w - -|c7c8q',
+            '6kr/1R6/6P1/B6p/1n2N3/8/P1P3P1/3K3R w - -|e4f6',
+            'r1bk4/pppp1r2/n6p/1N6/P2P4/3BQ2P/1PP3P1/R4RK1 w - -|f1f7',
+            '5bnr/p2k1p2/6p1/P3Q2p/8/N4N2/P1P2PPP/1RB1K2R w K -|b1b7',
+            '1r2k1r1/2Q5/q1p3p1/p7/5R2/P1N1P3/1PP2P1P/R1B1K3 w Q -|f4e4',
+            '2n3k1/1p5p/8/2P5/3P4/p3n1PK/4pq2/R1R5 b - -|f2f3',
+            'R4r2/7k/6pp/8/1P1QB3/3P4/1P1K1PPP/8 w - -|a8f8',
+            '2b1k2r/3p2pp/5r2/P1b5/3P4/2P5/3K3n/1R3q2 b k -|f6f2',
+            '8/2Q4p/k5p1/8/2P2p1P/6P1/1P1K1P2/8 w - -|b2b4',
+            '6R1/k7/2PK4/6p1/4P1P1/7P/8/8 w - -|d6c5',
+            '8/3k3p/8/qp3p2/4r3/P7/1K6/8 b - -|a5d2',
+            '2k1r2r/pp1n1pp1/2p4p/7P/3pB3/b4P2/5q2/3K4 b - -|d4d3',
+            '2r2kR1/pp3p1p/4p3/P2pq3/1P3p2/2PKP3/1r6/8 b - -|f8g8',
+            'r4rk1/ppb2ppp/7n/2n5/2R1P3/p2q3P/P4P1P/4KB1R b - -|c7a5',
+            '1k1N1b1r/p3pppp/2Q2n2/8/2PNb3/P3P3/4P1PP/R2K1B1R w - -|a1b1',
+            '2r4k/6R1/4N3/1P1p1p1p/3P4/1Q2P1PP/1PP5/5RK1 w - -|f1f5',
+            '6k1/2q2ppp/2p5/R2p4/3PnQP1/4P3/1PP2PP1/6K1 w - -|a5a8',
+            '6k1/Q2R1ppp/6q1/8/4r3/4P2P/Pr3P2/4K2R w K -|d7d8',
+            'N1bk3r/1p1p1p2/4pP2/p7/4PPPp/R7/P1P1NP2/3QKB1R w K -|d1d6',
+            '3r4/pp3p2/7k/4p3/6p1/2n5/2N2rP1/K2b4 b - -|f2c2',
+            'r3r1k1/5p1p/p4Qp1/8/5Bq1/P4nP1/1P3P1P/7K b - -|e8e1',
+            '8/6p1/3r3p/5k2/1bp4P/r1P2K2/7P/8 b - -|a3a2',
+            '4k3/b1pp2pp/8/4p1P1/1p2q3/1n6/8/3K4 b - -|a7f2',
+            '5bnr/2p1k1pp/2P5/1Q2p3/p3B1bq/2P1P1N1/PP1N3P/R4RK1 w - -|b5c5',
+            '2kr4/1pp4p/2n2p2/p3pb1P/2P5/1R2KP2/2P3r1/8 b - -|c6d4',
+            'R1n5/p5k1/4Q3/1pp1p1P1/2PpP3/3P1B2/PP2KP2/6R1 w - -|a8c8',
+            'r2k1b1r/p5p1/1NpBp1B1/1P5p/6n1/8/1PPQ1PPP/R3R1K1 w - -|d6e5',
+            '3kr3/Q5pR/4pbP1/3p4/5P2/2P1B3/P2N4/R4K2 w - -|e3b6',
+            '3r2k1/5ppp/N2bb2n/2p3P1/2B1nq2/1PP4P/PB1R4/6K1 b - -|e4d2',
+            '3r2k1/p1p3pp/5q2/2p5/r1P1p3/3B4/4K3/4R3 b - c3|a4a2',
+            '7k/p4p1p/1br2P1p/8/4n3/3pr3/8/3K2R1 b - -|e4f2',
+            'r5k1/1pB2p1p/2q3p1/p1N5/P2b2P1/6P1/4rP2/2R3K1 b - -|e2f2',
+            'r4rk1/pp3ppp/2p5/2n1b3/4q1P1/3RP3/8/2K5 b - -|e4d3',
+            '3Q4/kp6/4B3/pP3P2/8/7P/P3K1P1/8 w - -|b5b6',
+            '3R4/3p2kp/3N4/6P1/1p2N2P/3p4/8/R5K1 w - -|e4f6',
+            '6k1/1P1N4/8/4R3/5B2/5PP1/1PP2K2/8 w - -|e5e7',
+            'r4R2/1pp2R2/3k4/p2Pp1B1/2P1P3/6P1/PP4K1/8 w - -|g5e7',
+            '3k4/4R3/3B4/2P3pp/1P1KB2P/P7/5P2/5b2 w - -|e4c6',
+            '8/4k1p1/2bp2p1/2p5/1n2P2r/2K5/8/1r6 b - -|h4h2',
+            '8/p7/2Q5/4k3/7P/P2R4/1P2PPP1/1K3B1R w - -|d3d5',
+            '2r4r/1b1k1pNp/p7/1p2p3/1B2N3/R7/1PQ2PPP/4KB1R w K -|a3d3',
+            '3r2k1/ppp2ppp/8/2P1n2n/P7/1K6/3r4/8 b - -|a7a5',
+            '3r4/5k2/1p6/p5Q1/3nP3/1P2N3/P2P1PP1/R4K1R w - -|h1h7',
+            '3k4/5Q2/5b2/6NR/3P2P1/8/PP5P/2B3K1 w - -|g5e6',
+            '2k2b1r/2p3pp/p7/1p6/1P1p4/P2P3n/2PNrqP1/R5RK b - -|h3g1',
+            'R6Q/7P/2k5/3p1p2/1p6/1P3P2/P1P1BP2/1K5R w - -|h1h6',
+            'k5r1/2R2p2/p4N2/3NB3/3P4/P2P4/P4PPP/1R4K1 w - -|d5b6',
+            '2k5/pRp3p1/7p/3B1N2/5P2/8/1PP2P2/1K1R4 w - -|d5c6',
+            '8/p4p2/1p3k1p/6p1/2r5/7r/1b6/3K4 b - -|h3h2',
+            '8/6p1/7p/6kP/4b1P1/7K/3rn3/4R3 b - -|e2f4',
+            'r7/p3R2p/1p3kp1/2pp4/8/2PB1NP1/P4P1P/R5K1 w - -|a1e1',
+            'r4k2/p1p1npp1/1p2p3/3qP3/5P2/P1PQP3/1P5r/R1B1K3 b - -|d5d3',
+            '6k1/1pp2ppp/3b1n2/3p4/r7/2PbPP1P/p7/RqB1K2R b - -|d6g3',
+            'r6r/1pk5/p3Q3/1q5p/8/4B3/P1P3PP/3R1R1K w - -|e3f4',
+            'N1Q4B/1p3k2/8/p2P1B2/P1P5/5pKP/1P6/7R w - -|h1e1',
+            '4r3/2p5/5R2/1p6/pkp5/8/4r3/2K5 b - -|e2e1',
+            '1k3b2/1P1r2pr/p1R1p2p/5P2/3P4/PQB2B2/5P1P/1R4K1 w - -|c6c8',
+            '2r1k3/1bp2NQ1/p1n2P2/2p1p3/2B5/1PN4P/P1P2PP1/R5K1 w - -|f7e5',
+            '6k1/1p5p/p1p3p1/5n2/1P6/1K5P/4r3/3r4 b - -|f5d4',
+            'r4Bk1/1p5p/p1b1p1p1/P1p5/4n3/4P3/1PP1BqPP/R2R3K b - -|e4g3',
+            '8/1Np3p1/1b6/2N4p/5kn1/8/r7/6K1 b - -|f4f3',
+            '1k6/5R2/4B3/2K1P2p/7P/8/6P1/8 w - -|c5b6',
+            '8/1b5R/p1p5/1p2pP2/4P1kp/1B2B3/PPP3P1/2K5 w - -|h7g7',
+            '1k6/2p2pp1/4nr2/1r2P2p/8/b4qP1/5P1P/5RK1 b - -|e6f4',
+            '6k1/1pp2ppp/p7/5P2/6q1/3K4/4r3/8 b - -|b7b5',
+            '1r6/2pN2pp/1p2R3/p5k1/Q2P1N2/R5P1/1PP2P1P/6K1 w - -|e6e5',
+            '4r2k/pp1b2pp/7P/8/2K5/4q3/8/8 b - -|e8e4',
+            '8/1pk4p/p2n3p/3r4/7P/1Pb1p1r1/8/5K2 b - -|d5d2',
+            '1k6/1pp4p/p1n2p2/2q1pP2/8/1P1K1P2/P4R1P/R1b3r1 b - -|c6b4',
+            '6k1/ppp5/6np/5p2/5P2/4b2K/3r4/3b4 b - -|d1g4',
+            'R7/1p1pkp1p/1p5p/4P2n/8/3P1P2/r1P4r/4K3 b - -|a2a8',
+            '3r1rk1/1p3ppp/p7/2p1b3/2q2n2/5P1N/5K2/8 b - -|d8d2',
+            'r2qk1r1/1p2bR2/8/2pnN3/8/1n4pp/1P5P/7K b q -|a8a1',
+            'r4n1k/2R4p/5P2/2Q5/4P3/r2PB3/2P3PP/1R4K1 w - -|c5e7',
+            'k4B2/2bR4/2N5/pp2P2p/8/8/1PP2PPP/6K1 w - -|d7c7',
+            '4Q3/pk6/1n2N3/8/2R4P/3PP3/PP1BK1PR/8 w - -|c4c7',
+            '1r2k3/Rp5R/2p1p1N1/3p4/3P1B2/2PB4/2P2P2/4K3 w - -|f4c7',
+            '8/1p4p1/p3p1p1/P7/1k6/2p5/3r4/5K2 b - -|c3c2',
+            '8/5k1p/3R4/5N2/2P2K2/P7/6PP/3B4 w - -|d1h5',
+            'r1q4R/2pb1k2/1p1p4/3P2B1/p1QNN3/P4B2/1P3P1P/2K5 w - -|f3h5',
+            '7k/5Q2/4Pp2/6p1/1P3B2/P7/2P2PP1/6K1 w - -|e6e7',
+            '6k1/5R2/3PBb1p/4N1p1/1P2K3/8/2N2PPP/8 w - -|f7e7',
+            'r2r2k1/5ppp/8/1p2nnPN/2q1p3/b3P3/3B1P1P/R3K1R1 b - -|e5f3',
+            'r6r/3P1Qpk/8/3p4/p2p2P1/P1B5/1PP4P/R4RK1 w - -|c3d4',
+            '2k5/1pp2p2/6p1/7p/3r3P/2b4K/4r3/q2R4 b - -|a1d1',
+            '5rk1/1p6/2pbp3/2p3p1/4pr2/8/4n2K/8 b - -|f4h4',
+            '6k1/2p2ppp/5n2/2qn4/6P1/p4P1P/4r3/R6K b - -|c5f2',
+            '1k6/1pp2p2/5n2/2K1p3/3rp3/PR3q2/5P2/6r1 b - -|f3b3',
+            'Q2Q4/p4pk1/7p/8/2P5/5P1R/PP1p2P1/1K1R4 w - -|h3g3',
+            '8/1pk5/p2b4/3n4/2p3b1/1PP5/P1r5/2N1K3 b - -|d5e3',
+            '1r4k1/2pp2pp/p4n2/5p2/1PP5/6P1/2q4P/K2b4 b - b3|b8b4',
+            '8/p1p1kp2/1p3p1p/1P4r1/1P1pKn2/4b3/2r5/8 b - -|f6f5',
+            '1kr5/2p2r2/1p2R1p1/4N1P1/3PP1K1/3B4/2Q5/R7 w - -|e5c6',
+            '5k2/pp4pp/3pb3/8/P2n1P1P/8/2r5/5K2 b - -|d4f3',
+            '1k6/5R2/P7/8/1P1NN3/7p/7P/7K w - -|d4c6',
+            '8/p1R5/8/1k1NnB2/4PB2/2P5/2P2PP1/R5K1 w - -|c3c4',
+            '1r5k/2p5/p1b1p3/2b1p2p/P3Pnp1/2Nr4/1BnP1P1K/1R6 b - -|c5f2',
+            '6k1/ppp5/7p/1P2p1p1/6r1/7r/3K4/8 b - -|g4g2',
+            '6k1/1p3p1p/1P6/8/R1r1b1q1/1Q4b1/8/5K2 b - -|c4c1',
+            'r5k1/2p2rpp/1pq1p3/3p3P/3PnPp1/2PbP3/p5P1/B1K3R1 b - -|c6a4',
+            '1k6/5pR1/8/1Pp5/P1Q1P3/5P2/2PN1P2/R4K2 w - c6|c4f7',
+            'rnb1k1r1/pp3p1p/2p5/8/8/P3PP1P/1b2K3/2q4R b q -|g8g2',
+            '6k1/1p5p/pp1prp2/6p1/2q1P3/P4P2/1K2p1PP/8 b - -|e2e1q',
+            '8/pppk1p2/5n2/8/4P2p/P1qP1P1n/5Rr1/3K4 b - -|g2f2',
+            '8/5k2/6p1/4Q3/8/7P/PrP2PP1/R2R2K1 w - -|d1d7'
+        ];
+        let pz = null;                                     // { g, me, key, step, sel, dests, done, wait }
+        function puzzleToday() {
+            const d = dayKey(0).split('-').map(Number), day = Math.round(Date.UTC(d[0], d[1] - 1, d[2]) / 864e5);
+            return PUZZLES[day % PUZZLES.length].split('|');
+        }
+        function puzzleSolved() { return puz.last === dayKey(0); }
+        function openPuzzle() {
+            loadPuzzle();
+            showScreen('screen-puzzle');
+        }
+        function loadPuzzle() {
+            const [f, key] = puzzleToday(), g = new Chess(f + ' 0 1');
+            pz = { g: g, me: g.turn(), key: key, step: 0, sel: '', dests: [], done: false, wait: false, hint: '' };
+            document.getElementById('pz-side').innerText = pz.me === 'w' ? 'Beyaz oynar' : 'Siyah oynar';
+            puzzleMsg(puzzleSolved() ? 'Bugünkünü çözdün. İstersen tekrar dene, yenisi yarın.' : '2 hamlede mat et. İlk hamleyi bul.', '');
+            renderPuzzle();
+        }
+        function puzzleMsg(t, cls) { const el = document.getElementById('pz-msg'); el.innerText = t; el.className = 'text-sm font-semibold min-h-[2.5rem] ' + (cls || 'text-gray-200'); }
+        function renderPuzzle() {
+            const grid = document.getElementById('pz-grid'), flip = pz.me === 'b';
+            grid.innerHTML = '';
+            for (let i = 0; i < 64; i++) {
+                const r = flip ? 7 - (i >> 3) : i >> 3, c = flip ? 7 - (i & 7) : i & 7, sq = 'abcdefgh'[c] + (8 - r), dark = (r + c) % 2 === 1, p = pz.g.get(sq);
+                const d = document.createElement('div');
+                d.dataset.sq = sq;
+                d.className = 'w-full h-full flex items-center justify-center cursor-pointer ' + (sq === pz.sel || sq === pz.hint ? 'bg-yellow-500' : pz.dests.includes(sq) ? (dark ? 'sq-hl-dark' : 'sq-hl-light') + ' ring-2 ring-inset ring-yellow-400' : dark ? 'board-square-dark' : 'board-square-light');
+                if (p) d.innerHTML = pieceSvgs[p.color === 'w' ? p.type.toUpperCase() : p.type] || '';
+                d.onclick = () => puzzleTap(sq);
+                grid.appendChild(d);
+            }
+            document.getElementById('btn-pz-hint').classList.toggle('hidden', pz.done);
+            document.getElementById('btn-pz-again').classList.toggle('hidden', !pz.step && !pz.done);
+        }
+        function puzzleHint() {
+            if (!pz || pz.done || pz.wait) return;
+            if (!pz.step) pz.hint = pz.key.slice(0, 2);
+            else { const m = pz.g.moves({ verbose: true }).find(x => x.san.includes('#')); pz.hint = m ? m.from : ''; }
+            pz.sel = ''; pz.dests = [];
+            puzzleMsg('Sarı karedeki taşı oyna.', 'text-amber-400');
+            renderPuzzle();
+        }
+        function puzzleTap(sq) {
+            if (!pz || pz.done || pz.wait) return;
+            const p = pz.g.get(sq);
+            if (pz.sel && pz.dests.includes(sq)) { puzzleMove(pz.sel, sq); return; }
+            if (p && p.color === pz.me && sq !== pz.sel) { pz.sel = sq; pz.dests = pz.g.moves({ square: sq, verbose: true }).map(m => m.to); }
+            else { pz.sel = ''; pz.dests = []; }
+            renderPuzzle();
+        }
+        function puzzleMove(from, to) {
+            const all = pz.g.moves({ square: from, verbose: true }).filter(m => m.to === to);
+            // Terfide doğru taşı kendisi seçer; ilk hamlede tek doğru hamle, ikincide mat eden her hamle geçer
+            const m = pz.step ? all.find(x => x.san.includes('#')) : all.find(x => x.from + x.to + (x.promotion || '') === pz.key);
+            pz.sel = ''; pz.dests = []; pz.hint = '';
+            if (!m) {
+                puzzleMsg(pz.step ? 'Bu hamle mat etmiyor. Tekrar dene.' : 'Bu hamle 2 hamlede mat etmeye yetmiyor. Tekrar dene.', 'text-amber-400');
+                renderPuzzle();
+                return;
+            }
+            const mv = pz.g.move({ from: m.from, to: m.to, promotion: m.promotion });
+            playMoveSound(mv);
+            if (pz.g.in_checkmate()) { puzzleDone(); return; }
+            pz.step = 1; pz.wait = true;
+            puzzleMsg('Doğru! Rakip oynuyor…', 'text-emerald-400');
+            renderPuzzle();
+            const me = pz;
+            setTimeout(() => {
+                if (pz !== me) return;
+                const l = pz.g.moves({ verbose: true });
+                playMoveSound(pz.g.move(l.find(x => x.captured) || l[Math.floor(Math.random() * l.length)]));
+                pz.wait = false;
+                puzzleMsg('Şimdi mat et!', 'text-emerald-400');
+                renderPuzzle();
+            }, 700);
+        }
+        function puzzleDone() {
+            pz.done = true;
+            const first = !puzzleSolved();
+            if (first) { puz.last = dayKey(0); puz.n++; saveUserSettings(); }
+            const up = markStreak();                       // bulmaca da günlük seriye sayılır
+            setTimeout(() => playSound('win'), 350);
+            puzzleMsg('Şah mat! ' + (up ? '🔥 Günlük serin ' + streakNow() + ' gün oldu. ' : '') + 'Yeni bulmaca yarın.', 'text-emerald-400');
+            renderPuzzle();
+            renderPuzzleButton();
+            award('bulmaca1');
+            if (puz.n >= 7) award('bulmaca7');
+        }
+        function renderPuzzleButton() {
+            document.getElementById('btn-puzzle-state').innerText = puzzleSolved() ? 'Bugün çözüldü ✓' : '2 hamlede mat et';
+        }
+
+        // ====================================================================
+        // ENGELLE ve ŞİKÂYET ET
+        // ====================================================================
+        function isBlockedName(name) { return !!fFind(F.bl, fLow(name || '')); }
+        function blockPerson(name) {
+            const low = fLow(name), conn = fLinks[low] || fReqConn[low];
+            fSend(fLinks[low], { t: 'fbye' });
+            F.list = fDrop(F.list, low); F.in = fDrop(F.in, low); F.out = fDrop(F.out, low);
+            F.bl = fDrop(F.bl, low).concat({ name: name }).slice(-200);
+            delete chats[low]; delete fInvites[low]; delete fLinks[low]; delete fReqConn[low];
+            ['req', 'msg', 'inv'].forEach(k => toastClose(k, low));
+            setTimeout(() => { try { if (conn) conn.close(); } catch (e) {} }, 300);
+            saveChats(); saveFriends();
+        }
+        function unblock(low) { F.bl = fDrop(F.bl, low); saveFriends(); }
+        function chatBlock(btn) {
+            const f = chatWith && fFind(F.list, chatWith);
+            if (!f) return;
+            if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.innerText = 'Emin misin?'; setTimeout(() => { btn.dataset.sure = ''; btn.innerText = 'Engelle'; }, 3000); return; }
+            btn.dataset.sure = ''; btn.innerText = 'Engelle';
+            blockPerson(f.name);
+            openFriends();
+            friendMsg(f.name + ' engellendi. Sana artık yazamaz ve seni maça davet edemez.');
+        }
+        const REPORT_WHY = ['Hakaret veya zorbalık', 'Uygunsuz mesaj', 'Kişisel bilgi istiyor', 'Hile yapıyor', 'Başka bir şey'];
+        let reportName = '', reportLines = [];
+        function openReport() {
+            const f = chatWith && fFind(F.list, chatWith);
+            if (!f) return;
+            reportName = f.name;
+            reportLines = (chats[chatWith] || []).slice(-10).map(m => (m.me ? 'Ben: ' : f.name + ': ') + m.s);
+            showDynamicModal('Şikâyet et', '<p class="text-xs text-emerald-100">' + escapeHtml(f.name) + ' için sebebi seç. Son 10 mesaj şikâyete eklenir.</p><div class="space-y-2 text-left">' +
+                REPORT_WHY.map((w, i) => '<label class="flex items-center gap-2 text-sm text-white bg-emerald-900 rounded-lg px-3 py-2"><input type="radio" name="rep-why" value="' + i + '"' + (i ? '' : ' checked') + '> ' + w + '</label>').join('') +
+                '<label class="flex items-center gap-2 text-sm text-white px-3 py-1"><input id="rep-block" type="checkbox" checked> Bu kişiyi engelle</label></div>' +
+                '<button onclick="sendReport()" class="w-full py-3 bg-red-700 hover:bg-red-800 text-white font-bold rounded-xl border border-red-500 text-sm">Şikâyeti gönder</button><p id="rep-msg" class="text-xs text-emerald-100"></p>');
+        }
+        function reportMail() { try { const o = JSON.parse(storeGet('chess_relay')); return /^[^\s@?&]{1,60}@[a-z0-9.-]{3,60}$/i.test(o.iletisim) ? o.iletisim : ''; } catch (e) { return ''; } }
+        function sendReport() {
+            const w = document.querySelector('input[name="rep-why"]:checked'), why = REPORT_WHY[w ? +w.value : 4], mail = reportMail();
+            const text = 'Satranç şikâyeti\nŞikâyet edilen: ' + reportName + '\nŞikâyet eden: ' + currentUser + '\nSebep: ' + why + '\nTarih: ' + new Date().toLocaleString('tr-TR') + '\n\nSon mesajlar:\n' + (reportLines.join('\n') || '(mesaj yok)');
+            const full = (mail ? 'Alıcı: ' + mail + '\n\n' : '') + text, block = document.getElementById('rep-block').checked, name = reportName;
+            const after = ok => {
+                closeDynamicModal();
+                if (block) { blockPerson(name); openFriends(); }
+                openModalWithCloseButton((ok ? (mail ? 'Şikâyetini ' + mail + ' adresine gönder.' : 'Şikâyet metni hazır. Güvendiğin bir büyüğüne veya oyunun geliştiricisine gönder.') : 'Şikâyet metni kopyalanamadı.') + (block ? ' ' + name + ' engellendi.' : ''));
+            };
+            const copy = () => { try { navigator.clipboard.writeText(full).then(() => after(true), () => after(false)); } catch (e) { after(false); } };
+            if (window.AndroidApp && window.AndroidApp.share) { window.AndroidApp.share(full); after(true); }
+            else if (navigator.share) navigator.share({ text: full }).then(() => after(true), err => { if (!err || err.name !== 'AbortError') copy(); });
+            else copy();
+        }
+
+        // ====================================================================
+        // YILBAŞI ARENASI: yalnızca 24 Aralık - 7 Ocak. İlk denemeden itibaren 4 gün ücretsiz, sonra 100 günlük seri ister
+        // ====================================================================
+        const NY_NEED = 100, NY_FREE = 4;
+        function nySeason() { const d = new Date(), m = d.getMonth(), g = d.getDate(); return (m === 11 && g >= 24) || (m === 0 && g <= 7); }
+        function nyTrialLeft() {                            // başlamadıysa -1, yoksa kalan gün (bugün dahil)
+            const s = storeGet('chess_yilbasi');
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return -1;
+            const n = k => { const a = k.split('-').map(Number); return Date.UTC(a[0], a[1] - 1, a[2]) / 864e5; }, gone = Math.round(n(dayKey(0)) - n(s));
+            return gone < 0 ? 0 : Math.max(0, NY_FREE - gone);
+        }
+        function nyOpen() { return nySeason() && (streak.best >= NY_NEED || nyTrialLeft() > 0); }
+        function nyLabel() { const l = nyTrialLeft(); return streak.best >= NY_NEED ? '' : l < 0 ? NY_FREE + ' gün ücretsiz' : l > 0 ? l + ' gün kaldı' : '🔒 ' + NY_NEED + ' gün seri'; }
+        function arena3dNow() { return opt3d.arena === 'yilbasi' && !nyOpen() ? 'klasik' : opt3d.arena; }
+        function openNewYear() {
+            if (!view3d) toggleView3d();
+            pickArena3d('yilbasi');
+            const note = document.getElementById('opt3d-note').innerText;
+            open3dOptions();
+            document.getElementById('opt3d-note').innerText = note;
+        }
+        function renderNewYear() {
+            const b = document.getElementById('btn-newyear');
+            b.classList.toggle('hidden', !nySeason());
+            const l = nyLabel();
+            b.innerText = '🎄 Yılbaşı arenası' + (l ? ': ' + l : '');
+        }
+
         // --- 3D seçenekleri: savaş modu, taş takımı, arena (bu cihazda saklanır) ---
         const SETS3D = {
             klasik: { name: 'Klasik', need: 0, sw: 'linear-gradient(135deg,#fff3dc 50%,#3b3b45 50%)' },
             ahsap:  { name: 'Ahşap',  need: 0, sw: 'linear-gradient(135deg,#dba970 50%,#4d2a18 50%)' },
             cam:    { name: 'Cam',    need: 7, sw: 'linear-gradient(135deg,#e3f8ff 50%,#1f5f7d 50%)' },
             buz:    { name: 'Buz',    need: 14, sw: 'linear-gradient(135deg,#c4ecff 50%,#2f6fb0 50%)' },
-            altin:  { name: 'Altın',  need: 30, sw: 'linear-gradient(135deg,#ffcf4d 50%,#2a2a32 50%)' }
+            altin:  { name: 'Altın',  need: 30, sw: 'linear-gradient(135deg,#ffcf4d 50%,#2a2a32 50%)' },
+            neon:   { name: 'Neon',   need: 0, ach: 'kombo7', sw: 'linear-gradient(135deg,#22e6ff 50%,#ff2fc4 50%)' },
+            zumrut: { name: 'Zümrüt', need: 0, ach: 'efsane', sw: 'linear-gradient(135deg,#a6f5cf 50%,#0a5c3b 50%)' }
         };
         const ARENAS3D = {
             klasik: { name: 'Klasik', sw: 'radial-gradient(circle,#4b5563,#111827)' },
             saray:  { name: 'Saray',  sw: 'linear-gradient(135deg,#7f1d1d 50%,#d9c7a0 50%)' },
             lav:    { name: 'Lav',    sw: 'linear-gradient(135deg,#ff7a18,#7a1200)' },
             buz:    { name: 'Buzul',  sw: 'linear-gradient(135deg,#e6f6ff,#6fb1d8)' },
-            uzay:   { name: 'Uzay',   sw: 'radial-gradient(circle at 70% 70%,#7c5cff 25%,#070918 30%)' }
+            uzay:   { name: 'Uzay',   sw: 'radial-gradient(circle at 70% 70%,#7c5cff 25%,#070918 30%)' },
+            yilbasi:{ name: 'Yılbaşı', sw: 'conic-gradient(#b91c1c 0 25%,#f8fafc 0 50%,#15803d 0 75%,#f8fafc 0)' }
         };
         let opt3d = { battle: true, set: 'klasik', arena: 'klasik' };
         try {
             const o = JSON.parse(storeGet('chess_3d_ayar')) || {};
             opt3d = { battle: o.battle !== false, set: SETS3D[o.set] ? o.set : 'klasik', arena: ARENAS3D[o.arena] ? o.arena : 'klasik' };
         } catch (e) {}
-        function setOpen3d(id) { return streak.best >= SETS3D[id].need; }
+        function setOpen3d(id) { const x = SETS3D[id]; return x.ach ? !!ach[x.ach] : streak.best >= x.need; }
         function set3dNow() { return setOpen3d(opt3d.set) ? opt3d.set : 'klasik'; }   // kilitli takım başka hesapta seçilmiş olabilir
         function save3d() { storeSet('chess_3d_ayar', JSON.stringify(opt3d)); render3dOptions(); if (V3) V3.restyle(); }
         function toggleBattle3d() { opt3d.battle = !opt3d.battle; save3d(); }
         function pickSet3d(id) {
             if (!setOpen3d(id)) {
+                if (SETS3D[id].ach) { document.getElementById('opt3d-note').innerText = SETS3D[id].name + ' takım “' + ACHS[SETS3D[id].ach][1] + '” başarımıyla açılır.'; return; }
                 document.getElementById('opt3d-note').innerText = SETS3D[id].name + ' takım ' + SETS3D[id].need + ' günlük seriyle açılır. En iyi serin: ' + streak.best + ' gün.';
                 return;
             }
             opt3d.set = id; save3d();
         }
-        function pickArena3d(id) { opt3d.arena = id; save3d(); }
+        function pickArena3d(id) {
+            let note = '';
+            if (id === 'yilbasi') {
+                if (!nySeason()) return;
+                if (streak.best < NY_NEED && nyTrialLeft() < 0) { storeSet('chess_yilbasi', dayKey(0)); note = '🎄 ' + NY_FREE + ' günlük ücretsiz denemen başladı. Sonra ' + NY_NEED + ' günlük seriyle açılır.'; }
+                if (!nyOpen()) { document.getElementById('opt3d-note').innerText = 'Ücretsiz denemen bitti. Yılbaşı arenası ' + NY_NEED + ' günlük seriyle açılır. En iyi serin: ' + streak.best + ' gün.'; return; }
+            }
+            opt3d.arena = id; save3d(); renderNewYear();
+            if (note) document.getElementById('opt3d-note').innerText = note;
+        }
         function open3dOptions() {
             render3dOptions();
             document.getElementById('modal-3d').classList.remove('hidden');
@@ -3441,15 +3949,16 @@
             document.getElementById('opt3d-note').innerText = view3d ? 'Açılan takım, serin bozulsa da sende kalır.' : 'Bunlar maçı 3D oynarken görünür.';
             document.getElementById('btn-battle3d').innerText = 'Savaş Modu: ' + (opt3d.battle ? 'Açık ⚔️' : 'Kapalı');
             const fill = (id, list, on, click, locked) => {
-                document.getElementById(id).innerHTML = Object.keys(list).map(k => {
-                    const lk = locked && !setOpen3d(k);
+                document.getElementById(id).innerHTML = Object.keys(list).filter(k => k !== 'yilbasi' || nySeason()).map(k => {
+                    const lk = locked ? !setOpen3d(k) : k === 'yilbasi' && !nyOpen() && nyTrialLeft() >= 0;
+                    const sub = k === 'yilbasi' ? nyLabel() : !lk ? '' : '🔒 ' + (list[k].ach ? ACHS[list[k].ach][1] : list[k].need + ' gün seri');
                     return '<button onclick="' + click + '(\'' + k + '\')" aria-pressed="' + (k === on) + '" class="py-2 px-1 rounded-xl border-2 text-white text-xs font-semibold ' + (k === on ? 'border-yellow-400 bg-emerald-900' : 'border-emerald-600 bg-emerald-800') + '">' +
                         '<span class="block mx-auto mb-1 w-9 h-9 rounded-full border border-gray-900" style="background:' + list[k].sw + (lk ? ';opacity:.45' : '') + '"></span>' + list[k].name +
-                        (lk ? '<span class="block text-[11px] text-emerald-200 font-normal">🔒 ' + list[k].need + ' gün seri</span>' : '') + '</button>';
+                        (sub ? '<span class="block text-[11px] text-emerald-200 font-normal">' + sub + '</span>' : '') + '</button>';
                 }).join('');
             };
             fill('opt3d-sets', SETS3D, set3dNow(), 'pickSet3d', true);
-            fill('opt3d-arenas', ARENAS3D, opt3d.arena, 'pickArena3d', false);
+            fill('opt3d-arenas', ARENAS3D, arena3dNow(), 'pickArena3d', false);
         }
         function battleOn() { return view3d && !!V3 && opt3d.battle; }
 
@@ -3553,7 +4062,9 @@
                 ahsap:  { w: ['#dba970', .62], b: ['#5a3019', .58], in: [1.25, 2.1], bounce: .22, snd: 'tahta' },
                 cam:    { w: ['#a9dcf0', .04, { transparent: true, opacity: .56, metalness: .15 }], b: ['#0f5673', .04, { transparent: true, opacity: .74, metalness: .1 }], in: [1, 1.5], bounce: .3, snd: 'cam', env: 1.1, dust: 12 },
                 buz:    { w: ['#bfeaff', .16, { transparent: true, opacity: .82, metalness: .05 }], b: ['#1f62ab', .16, { transparent: true, opacity: .88, metalness: .05 }], in: [1.2, 1.7], bounce: .2, snd: 'cam', env: .7, dust: 8 },
-                altin:  { w: ['#ffc845', .27, { metalness: .86 }], b: ['#3d3d49', .28, { metalness: .8 }], in: [1.15, 1.4], bounce: .14, snd: 'metal', env: 1.5 }
+                altin:  { w: ['#ffc845', .27, { metalness: .86 }], b: ['#3d3d49', .28, { metalness: .8 }], in: [1.15, 1.4], bounce: .14, snd: 'metal', env: 1.5 },
+                neon:   { w: ['#0b6f86', .35, { emissive: col('#16d9f5'), emissiveIntensity: .5 }], b: ['#7a0f5c', .35, { emissive: col('#f01fb4'), emissiveIntensity: .42 }], in: [1.6, 1.6], bounce: .34, snd: 'cam' },
+                zumrut: { w: ['#8ff0c2', .1, { transparent: true, opacity: .9, metalness: .15 }], b: ['#06452b', .1, { transparent: true, opacity: .94, metalness: .2 }], in: [1.2, 1.9], bounce: .25, snd: 'cam', env: 1, dust: 8 }
             };
             let envTex = null;
             const env = () => {                                          // stüdyo ışığı: cam ve metal bunu yansıtır
@@ -3592,12 +4103,36 @@
             const mMove = new THREE.MeshBasicMaterial({ color: col('#e8590c'), transparent: true, opacity: .9, depthWrite: false });
             const gSel = new THREE.PlaneGeometry(1, 1), gDot = new THREE.CircleGeometry(.17, 24), gRing = new THREE.RingGeometry(.39, .49, 32);
 
+            // Yılbaşı arenasında taşlar Noel Baba şapkası takar
+            const HAT = { p: [0, .84, .15], r: [0, .86, .27], b: [0, 1.0, .165], q: [0, 1.24, .23], k: [0, 1.3, .22], n: [-.03, 1.03, .13] };
+            let hatGeo = null, hatMat = null;
+            const hatOf = type => {
+                if (!hatGeo) {
+                    const P = [], N = [], C = [], put = (g, h) => { const q = g.index ? g.toNonIndexed() : g, k = col(h); P.push(...q.attributes.position.array); N.push(...q.attributes.normal.array); for (let i = 0; i < q.attributes.position.count; i++) C.push(k.r, k.g, k.b); };
+                    const cone = new THREE.ConeGeometry(1, 2.1, 18, 5, true), p = cone.attributes.position;
+                    for (let i = 0; i < p.count; i++) { const t = (p.getY(i) + 1.05) / 2.1; p.setX(i, p.getX(i) + t * t * .75); p.setY(i, p.getY(i) + 1.05 - t * t * .35); }
+                    cone.computeVertexNormals(); put(cone, '#d3121f');
+                    const rim = new THREE.TorusGeometry(1, .24, 8, 20); rim.rotateX(Math.PI / 2); put(rim, '#ffffff');
+                    const pom = new THREE.SphereGeometry(.3, 12, 8); pom.translate(.78, 1.75, 0); put(pom, '#ffffff');
+                    hatGeo = new THREE.BufferGeometry();
+                    [['position', P], ['normal', N], ['color', C]].forEach(([n, a]) => hatGeo.setAttribute(n, new THREE.Float32BufferAttribute(a, 3)));
+                    hatMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: THREE.DoubleSide });
+                }
+                const h = new THREE.Mesh(hatGeo, hatMat), a = HAT[type];
+                h.position.set(a[0], a[1], a[2] * .08); h.scale.setScalar(a[2]); h.rotation.z = .12; h.castShadow = true;
+                return h;
+            };
+            const dress = m => {
+                m.children.slice().forEach(c => m.remove(c));
+                if (arena.hats) m.add(hatOf(m.userData.key[1]));
+            };
             const make = (sq, key) => {
                 const color = key[0], type = key[1], m = new THREE.Mesh(geo[type], mats[color]), p = pos(sq);
                 m.castShadow = true; m.receiveShadow = true;
                 m.position.set(p.x, 0, p.z);
                 if (type === 'n') m.rotation.y = (color === 'w' ? Math.PI / 2 : -Math.PI / 2) + .65;
                 m.userData = { key: key, sq: sq, q0: m.quaternion.clone() };
+                dress(m);
                 scene.add(m);
                 return m;
             };
@@ -3772,6 +4307,11 @@
                 mt.vertexColors = true;
                 if (o.style === 'toz') { mt.emissive = col('#ffb52e'); mt.emissiveIntensity = .75; }
                 if (o.rain) { mt.color.set(0xffffff); mt.metalness = .1; mt.emissive = col('#ffffff'); mt.emissiveIntensity = .06; }
+                if (m.children[0] && o.style !== 'toz') {                     // şapka uçup gider
+                    const h = m.children[0].clone(), q = m.getWorldPosition(V()), v = [o.dir.x * 1.6 + rnd(-.8, .8), rnd(4, 5.5), o.dir.z * 1.6 + rnd(-.8, .8)], y0 = q.y + h.position.y, s0 = h.scale.x;
+                    h.geometry = h.geometry.clone(); h.material = h.material.clone();
+                    addFx(h, 1.5, (e, k) => { const t = k * 1.5; e.position.set(q.x + v[0] * t, Math.max(.1, y0 + v[1] * t - 5.5 * t * t), q.z + v[2] * t); e.rotation.set(t * 5, t * 3, t * 4); e.scale.setScalar(s0 * (k > .8 ? Math.max(.01, (1 - k) / .2) : 1)); });
+                }
                 m.visible = false;
                 const px = m.position.x, py = m.position.y, pz = m.position.z, q0 = m.quaternion.clone(), tmp = V();
                 const w = { mat: mt, t: 0, acc: 0, slow: o.slow || 0, ttl: o.ttl || 0, clicks: 0, done: false, g: o.style === 'toz' ? A.g * .22 : A.g };
@@ -3892,6 +4432,15 @@
                 const o = new THREE.Points(g, new THREE.PointsMaterial({ size: rain ? .36 : .28, map: sparkTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
                 o.frustumCulled = false;
                 addFx(o, life, (q, k) => { const t = k * life; for (let i = 0; i < n; i++) { p[i * 3] = x + v[i][0] * t; p[i * 3 + 1] = Math.max(.05, .5 + v[i][1] * t - 5 * t * t); p[i * 3 + 2] = z + v[i][2] * t; } g.attributes.position.needsUpdate = true; q.material.opacity = 1 - k * k; });
+            };
+            const firework = (x, y, z, h) => {
+                const n = 80, life = 1.6, v = [], p = new Float32Array(n * 3), c = new Float32Array(n * 3), g = new THREE.BufferGeometry(), R = rnd(2, 3.1);
+                for (let i = 0; i < n; i++) { const u = rnd(-1, 1), a = rnd(0, 6.283), s = Math.sqrt(1 - u * u) * R * rnd(.8, 1), k = hue(h + (i % 4 ? 0 : .12)); v.push([Math.cos(a) * s, u * R, Math.sin(a) * s]); c.set([k.r, k.g, k.b], i * 3); }
+                g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+                const o = new THREE.Points(g, new THREE.PointsMaterial({ size: .55, map: sparkTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+                o.frustumCulled = false;
+                addFx(o, life, (q, k) => { const e = 1 - Math.pow(1 - k, 3); for (let i = 0; i < n; i++) { p[i * 3] = x + v[i][0] * e; p[i * 3 + 1] = y + v[i][1] * e - 1.6 * k * k; p[i * 3 + 2] = z + v[i][2] * e; } g.attributes.position.needsUpdate = true; q.material.opacity = 1 - k * k * k; });
+                if (soundOn) { playTone(150, 0, .3, 'sine', .4, 45); for (let i = 0; i < 6; i++) playClick(.12 + rnd(0, .4), rnd(.08, .22), rnd(2500, 5200)); }
             };
             // Kombo vuruşu: 4. yemeden itibaren güçlü, 7. yemeden itibaren rengârenk
             let quake = 0;
@@ -4124,6 +4673,48 @@
                     const fl = cloud(240, () => [rnd(-13, 13), rnd(-.6, 11), rnd(-13, 13)], .13, '#ffffff', .95), a = fl.geometry.attributes.position; g.add(fl);
                     return { bg: 'linear-gradient(#5c93b8,#cfeaf8)', floor: -.62, mu: .05, before: () => low.forEach(q => { q.visible = q.position.x * Math.sin(cam.th) + q.position.z * Math.cos(cam.th) < 7.5; }), move: (dt, T) => { for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * (.7 + i % 7 * .12); if (y < -.6) y = 11; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(T + i) * dt * .3); } a.needsUpdate = true; } };
                 },
+                yilbasi: g => {
+                    lights('#aebcff', '#2a3560', .4, '#ffe9c8', .58, '#ff9f7a', .26);
+                    const pg = new THREE.PlaneGeometry(56, 56, 36, 36), pp = pg.attributes.position;
+                    for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i); pp.setZ(i, S(Math.hypot(x, y), 8, 15) * (.7 + Math.sin(x * .8) * .5 + Math.cos(y * .7) * .5)); }
+                    pg.computeVertexNormals();
+                    const sn = new THREE.Mesh(pg, mat('#6377b4', .9)); sn.rotation.x = -Math.PI / 2; sn.position.y = -.62; sn.receiveShadow = true; g.add(sn);
+                    const green = mat('#0f4f2e', .9, { flatShading: true }), white = mat('#eef4ff', .8), bark = mat('#4a2c18', .9), star = new THREE.MeshBasicMaterial({ color: col('#ffd84a') });
+                    const trees = [], LC = ['#ff4040', '#ffd23f', '#4fd1ff', '#7dff7a', '#ff7be5'].map(col);
+                    for (let i = 0; i < 13; i++) {
+                        const a = i * 6.283 / 13 + .24, d = 7.6 + (i % 3) * 1.5, h = 1 + (i * 7 % 5) * .12, t = new THREE.Group(), lp = [], lc = [];
+                        const tr = new THREE.Mesh(new THREE.CylinderGeometry(.14, .18, .5, 7), bark); tr.position.y = .2; t.add(tr);
+                        [[1.05, 1.3, .95], [.82, 1.15, 1.6], [.56, 1, 2.2]].forEach(([r, H, y], k) => {
+                            const c = new THREE.Mesh(new THREE.ConeGeometry(r, H, 9), green), w = new THREE.Mesh(new THREE.ConeGeometry(r * .5, H * .5, 9), white);
+                            c.position.y = y; w.position.y = y + H * .27; c.castShadow = k === 0; t.add(c, w);
+                            for (let q = 0; q < 9 - k * 2; q++) { const b = q * 2.4 + k, f = .25 + (q % 3) * .25; lp.push(Math.cos(b) * r * (1.04 - f * .8), y - H / 2 + H * f * .8, Math.sin(b) * r * (1.04 - f * .8)); const L = LC[(q + k + i) % 5]; lc.push(L.r, L.g, L.b); }
+                        });
+                        const s = new THREE.Mesh(new THREE.OctahedronGeometry(.17), star); s.position.y = 2.82; t.add(s);
+                        const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); lg.setAttribute('color', new THREE.Float32BufferAttribute(lc, 3));
+                        const lm = new THREE.Points(lg, new THREE.PointsMaterial({ size: .5, map: dotTex(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); t.add(lm);
+                        t.position.set(Math.cos(a) * d, -.62, Math.sin(a) * d); t.scale.setScalar(h); t.userData.lm = lm.material; g.add(t); trees.push(t);
+                    }
+                    [['#c81e2c', '#ffd84a', 5.6, 4.6, .8], ['#1d6fd1', '#ffffff', -5.7, 4.2, .62], ['#17904a', '#ff4a4a', -5.5, -4.7, .75], ['#8b3fd1', '#ffd84a', 5.7, -4.2, .6]].forEach(([c, r, x, z, k]) => {
+                        const q = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(k, k * .8, k), mat(c, .5)), r1 = new THREE.Mesh(new THREE.BoxGeometry(k * 1.02, k * .82, k * .2), mat(r, .5)), r2 = new THREE.Mesh(new THREE.BoxGeometry(k * .2, k * .82, k * 1.02), mat(r, .5)), t = new THREE.Mesh(new THREE.TorusGeometry(k * .16, k * .05, 6, 12), mat(r, .5));
+                        t.position.y = k * .52; b.castShadow = true; q.add(b, r1, r2, t); q.position.set(x, -.62 + k * .4, z); q.rotation.y = x * z * .02; g.add(q);
+                    });
+                    const st = cloud(260, () => { const a = rnd(0, 6.283), y = rnd(3, 26); return [Math.cos(a) * 34, y, Math.sin(a) * 34]; }, .5, '#ffffff', .9);
+                    const fl = cloud(230, () => [rnd(-13, 13), rnd(-.6, 11), rnd(-13, 13)], .15, '#ffffff', .95), a = fl.geometry.attributes.position; g.add(st, fl);
+                    let next = 0, t0 = 0, cr = null;
+                    return {
+                        bg: 'linear-gradient(#0a1030,#2b3a78)', floor: -.62, mu: .3, hats: true,
+                        before: () => trees.forEach(q => { q.visible = q.position.x * Math.sin(cam.th) + q.position.z * Math.cos(cam.th) < 5.5; }),
+                        move: (dt, T) => {
+                            for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * (.6 + i % 7 * .1); if (y < -.6) y = 11; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(T + i) * dt * .3); }
+                            a.needsUpdate = true;
+                            trees.forEach((q, i) => { q.userData.lm.opacity = .55 + .45 * Math.sin(T * 3 + i * 1.7); });
+                            if (crash && crash.bodies) {                        // mat: havai fişekler
+                                if (cr !== crash) { cr = crash; next = t0 = T; }
+                                if (T >= next && T - t0 < 6) { next = T + rnd(.22, .5); const u = rnd(0, 6.283), R = rnd(2, 6); firework(Math.cos(u) * R, rnd(2, 4.6), Math.sin(u) * R, Math.random()); }
+                            }
+                        }
+                    };
+                },
                 uzay: g => {
                     lights('#cdd6ff', '#2a2350', .5, '#f2f4ff', .74, '#9a7bff', .5);
                     const dir = R => { const u = rnd(-1, 1), a = rnd(0, 6.283), s = Math.sqrt(1 - u * u); return [Math.cos(a) * s * R, u * R, Math.sin(a) * s * R]; };
@@ -4138,7 +4729,7 @@
                 }
             };
             const applyArena = () => {
-                const id = opt3d.arena;
+                const id = arena3dNow();
                 if (id === arena.id) return;
                 if (agroup) { scene.remove(agroup); agroup.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
                 agroup = new THREE.Group();
@@ -4146,6 +4737,8 @@
                 scene.add(agroup);
                 box.style.background = arena.bg;
                 wrecks.forEach(w => { if (!w.done || w === (crash && crash.w)) w.g = arena.g; });
+                Object.values(pieces).forEach(dress);
+                if (fight) { dress(fight.a); dress(fight.v); }
             };
 
             // ================= ÇİZİM DÖNGÜSÜ =================
@@ -4538,7 +5131,7 @@
 
         // --- Hesaba bağlı ayarlar ve hesap değiştirme ---
         function saveUserSettings() {
-            storeSet('chess_settings_' + (currentUser || '_guest'), JSON.stringify({ appTheme: currentAppTheme, boardTheme: currentBoardTheme, difficulty: selectedDifficulty, sound: soundOn, elo: playerElo, tutLv: tutProgress, streak: streak }));
+            storeSet('chess_settings_' + (currentUser || '_guest'), JSON.stringify({ appTheme: currentAppTheme, boardTheme: currentBoardTheme, difficulty: selectedDifficulty, sound: soundOn, elo: playerElo, tutLv: tutProgress, streak: streak, ach: ach, puz: puz }));
         }
 
         function setDifficultyQuiet(d) {
@@ -4575,7 +5168,7 @@
             const prevWasGuest = !currentUser;
             currentUser = name;
             if (!existed) {
-                if (!prevWasGuest) { playerElo = ELO_START; tutProgress = 0; streak = cleanStreak(null); }   // yeni hesap sıfırdan başlar
+                if (!prevWasGuest) { playerElo = ELO_START; tutProgress = 0; streak = cleanStreak(null); ach = {}; puz = cleanPuz(null); }   // yeni hesap sıfırdan başlar
                 saveUserSettings();                                               // ayarlar kopyalanır
             }
             registerAccount(name);
@@ -4597,6 +5190,7 @@
                 soundOn = (s.sound !== false);
                 if (typeof s.elo === 'number') playerElo = s.elo;
                 streak = cleanStreak(s.streak);
+                ach = cleanAch(s.ach); puz = cleanPuz(s.puz);
                 if (typeof s.tutLv === 'number') tutProgress = Math.max(0, Math.min(TUT_LEVELS.length, s.tutLv));
                 else if (typeof s.tut === 'number' && s.tut >= TUT_STEPS.length) tutProgress = 1;   // eski sürümde tüm adımları bitirmişse
             } else {
@@ -4607,10 +5201,11 @@
             updateSoundButton();
             updateUserBadgeDisplay();
             renderStreak();
+            renderClockPick(); renderPuzzleButton(); renderNewYear();
             updateView3dButtons();
             friendsInit();
             pushStreakToPhone(false);
-            setInterval(renderStreak, 60000);   // gece yarısı geçince kart yenilensin
+            setInterval(() => { renderStreak(); renderPuzzleButton(); renderNewYear(); }, 60000);   // gece yarısı geçince kart yenilensin
         })();
     </script>
 <script>
