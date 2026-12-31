@@ -1,5 +1,5 @@
 // Sürüm numarasını her güncellemede değiştir
-const CACHE = 'satranc-pwa-2.2.0';
+const CACHE = 'satranc-pwa-2.2.1';
 const ASSETS = ['./', './index.html', './tailwind.css', './chess.js', './peerjs.min.js', './three.min.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
