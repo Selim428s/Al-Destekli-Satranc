@@ -79,6 +79,10 @@
             .combo3d { position: absolute; top: 3.4rem; left: 0; right: 0; text-align: center; pointer-events: none; font-weight: 900; font-size: 2.3rem; line-height: 1.1; color: #ffd23f; text-shadow: 0 2px 0 #7a3b00, 0 0 18px rgba(255,170,20,.8); animation: comboGel .45s cubic-bezier(.2,1.6,.4,1); }
         .combo3d.hidden { display: none; }
         .combo-renk { background: linear-gradient(90deg,#ff4d4d,#ffa62b,#ffe83b,#45e07a,#38bdf8,#b47bff); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.75)); font-size: 2.8rem; }
+        .mate-text { position: absolute; z-index: 5; top: 56%; left: 0; right: 0; display: flex; justify-content: center; gap: .35em; pointer-events: none; font-weight: 900; font-size: clamp(2.6rem, 15vw, 5rem); line-height: 1.1; color: #fff; text-shadow: 0 3px 0 #10240f, 0 0 14px rgba(0,0,0,.85), 0 0 30px rgba(0,0,0,.6); }
+        .mate-text.hidden { display: none; }
+        .mate-text span { animation: comboGel .4s cubic-bezier(.2,1.6,.4,1) both; }
+        .mate-text span + span { color: #ffd23f; animation-delay: .55s; }
         @keyframes comboGel { from { transform: scale(.3) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
     </style>
 </head>
@@ -261,6 +265,7 @@
             </div>
             <div id="chessboard-container" class="board-frame w-full aspect-square bg-emerald-900 p-2 rounded-2xl shadow-2xl border-4 border-emerald-700 relative">
                 <div id="chessboard-grid" class="w-full h-full grid grid-cols-8 grid-rows-8 rounded-lg overflow-hidden shadow-inner"></div>
+                <div id="mate-text" class="mate-text hidden" role="status"><span>Şah!</span><span>Mat!</span></div>
                 <div id="board3d" class="hidden absolute inset-0 rounded-xl overflow-hidden" style="background:radial-gradient(circle at 50% 35%,#4b5563,#111827 75%)">
                     <button onclick="V3 && V3.reset()" class="absolute top-2 right-2 px-3 py-2 bg-gray-900 bg-opacity-80 text-gray-100 text-xs font-semibold rounded-lg border border-gray-600">Görünümü sıfırla</button>
                     <button onclick="open3dOptions()" class="absolute top-2 left-2 px-3 py-2 bg-gray-900 bg-opacity-80 text-gray-100 text-xs font-semibold rounded-lg border border-gray-600">3D ayarları</button>
@@ -1328,7 +1333,7 @@
         }
 
         function exitGameToMenu() {
-            clearTimeout(mateTimer);
+            clearTimeout(mateTimer); hideMateText();
             clearTimeout(aiTimer);
             onlineCleanup();
             startClock(0);
@@ -1338,7 +1343,7 @@
         function startChessGame(customFen, customPlayerColor) {
             eloApplied = false;
             clearTimeout(aiTimer);
-            clearTimeout(mateTimer);
+            clearTimeout(mateTimer); hideMateText();
             matchStartFen = (typeof customFen === 'string') ? customFen : null;
             chessGame = matchStartFen ? new Chess(matchStartFen) : new Chess();
             playerColor = (customPlayerColor === 'w' || customPlayerColor === 'b') ? customPlayerColor : (Math.random() < 0.5 ? 'w' : 'b');
@@ -2053,6 +2058,11 @@
         }
 
         let mateTimer = null;
+        function showMateText() {
+            document.getElementById('combo3d').classList.add('hidden');
+            document.getElementById('mate-text').classList.remove('hidden');
+        }
+        function hideMateText() { document.getElementById('mate-text').classList.add('hidden'); }
         function triggerGameOverModal(titleText, descText, noStreak) {
             const stEl = document.getElementById('game-over-streak');
             const firstToday = !noStreak && markStreak();
@@ -2088,15 +2098,23 @@
             document.getElementById('game-over-title').innerText = titleText;
             document.getElementById('game-over-desc').innerText = descText;
             // 3D'de mat olunca pencere, şahın kırılması görüldükten sonra açılır
-            clearTimeout(mateTimer);
+            clearTimeout(mateTimer); hideMateText();
             const showEnd = () => { document.getElementById('game-over-modal').classList.remove('hidden'); if (onlineMode) onlineRematchLabel(); };
             document.getElementById('btn-replay3d').classList.toggle('hidden', !slowEnd);
+            hideMateText();
+            const iMated = chessGame.in_checkmate() && matchResultType === 'win';        // yazı yalnızca mat eden tarafta çıkar
             if (slowEnd) {
-                const t0 = Date.now(), wait = () => {
-                    if (V3 && !V3.mateShown() && Date.now() - t0 < 9000) { mateTimer = setTimeout(wait, 150); return; }
-                    playSound(matchResultType); showEnd();
+                const t0 = Date.now();
+                let told = !iMated;
+                const wait = () => {
+                    if (!told && (!V3 || V3.mateBroke())) { told = true; showMateText(); }   // şah kırıldığı anda
+                    if (V3 && !V3.mateShown() && Date.now() - t0 < 9000) { mateTimer = setTimeout(wait, 80); return; }
+                    hideMateText(); playSound(matchResultType); showEnd();
                 };
-                mateTimer = setTimeout(wait, 1500);
+                mateTimer = setTimeout(wait, 80);
+            } else if (iMated) {
+                showMateText();
+                mateTimer = setTimeout(() => { hideMateText(); showEnd(); }, 2200);
             } else showEnd();
         }
 
@@ -4925,7 +4943,7 @@
             theme();
             return {
                 sync: sync, theme: theme, reset: resetCam, restyle: restyle, replay: startReplay, skip: endReplay,
-                busy: () => !!fight || !!replay, mateShown: () => !!crash && crash.t > 2.4,
+                busy: () => !!fight || !!replay, mateShown: () => !!crash && crash.t > 2.4, mateBroke: () => !!crash && !!crash.bodies,
                 _: { cam: cam, pieces: pieces, anims: anims, camera: camera, pos: pos, cv: cv, crash: () => crash, fight: () => fight, wrecks: wrecks, replay: () => replay, scene: scene, renderer: renderer }
             };
         }
