@@ -199,6 +199,14 @@
                     <button id="btn-sound" onclick="toggleSound()" class="w-full py-3.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition border border-emerald-600 text-md">
                         Ses: Açık 🔊
                     </button>
+                    <!-- Yalnızca Android ve Windows uygulamasında görünür; site sürümü zaten hep günceldir -->
+                    <div id="upd-box" class="hidden bg-emerald-900 border border-emerald-600 rounded-xl p-3 space-y-2">
+                        <div id="upd-ver" class="text-xs font-bold text-emerald-100"></div>
+                        <button id="btn-upd-check" onclick="updCheck()" class="w-full py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition border border-emerald-600 text-md">Güncellemeleri kontrol et</button>
+                        <button id="btn-upd-go" onclick="updGo()" disabled class="w-full py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow-lg transition border border-amber-400 text-md">Güncelle</button>
+                        <div id="upd-bar" class="hidden h-3 rounded-full bg-gray-950 overflow-hidden"><div class="h-full bg-amber-500" style="width:0"></div></div>
+                        <p id="upd-msg" class="text-xs text-emerald-100 whitespace-pre-line" aria-live="polite"></p>
+                    </div>
                     <button onclick="showScreen('screen-main-menu')" class="w-full py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-sm mt-3">
                         Geri
                     </button>
@@ -1033,7 +1041,7 @@
 
         // --- ELO sistemi ---
         const ELO_START = 800;
-        const AI_ELO = { easy: 700, medium: 1200, hard: 1800, legend: 2300 };
+        const AI_ELO = { easy: 700, medium: 1200, hard: 1700, legend: 2300 };
         let playerElo = ELO_START;
         let eloApplied = false;
 
@@ -1638,7 +1646,8 @@
             } else if (selectedDifficulty === 'medium') {
                 chosenMove = minimaxRoot(moves.length > 120 ? 1 : 2, chessGame, aiColor === 'w');
             } else {
-                chosenMove = minimaxRoot(moves.length > 40 ? 2 : 3, chessGame, aiColor === 'w');
+                // Zor: dört hamlede bir acele edip 2 hamle ilerisine bakar (eskisinden yaklaşık 100 ELO zayıf)
+                chosenMove = minimaxRoot(moves.length > 40 || Math.random() < 0.25 ? 2 : 3, chessGame, aiColor === 'w');
             }
 
             playAiMove(chosenMove || moves[Math.floor(Math.random() * moves.length)]);
@@ -6014,6 +6023,55 @@
             updateSoundButton();
             playSound('move');
         }
+
+        // --- Uygulama içi güncelleme (Android ve Windows). Kontrolü, indirmeyi ve imza doğrulamasını uygulamanın kendisi yapar ---
+        const APP_SURUM = '3.1.1';
+        const updHost = window.desktopApp && window.desktopApp.updCheck ? window.desktopApp : window.AndroidApp && window.AndroidApp.updCheck ? window.AndroidApp : null;
+        let updState = 'bos';                              // bos, bakiyor, var, iniyor
+        function updShow(msg, state) {
+            updState = state;
+            const c = document.getElementById('btn-upd-check'), g = document.getElementById('btn-upd-go'), busy = state === 'bakiyor' || state === 'iniyor';
+            c.disabled = busy; c.style.opacity = busy ? .5 : 1;
+            c.innerText = state === 'bakiyor' ? 'Kontrol ediliyor...' : 'Güncellemeleri kontrol et';
+            g.disabled = state !== 'var'; g.style.opacity = state === 'var' ? 1 : .4;
+            document.getElementById('upd-bar').classList.toggle('hidden', state !== 'iniyor');
+            document.getElementById('upd-msg').innerText = msg;
+        }
+        function updCheck() { if (updHost && updState !== 'bakiyor' && updState !== 'iniyor') { updShow('', 'bakiyor'); updHost.updCheck(); } }
+        function updGo() {
+            if (!updHost || updState !== 'var') return;
+            document.getElementById('upd-bar').firstElementChild.style.width = '0%';
+            updShow('İndiriliyor...', 'iniyor');
+            updHost.updInstall();
+        }
+        let updText = '';
+        // Uygulamadan gelen haberler: info (sürüm bilgisi), p (ilerleme), kur (kurulum başlıyor), err (sorun)
+        function updEvent(o) {
+            if (!o || !updHost) return;
+            if (o.t === 'info') {
+                if (o.same) { updShow('Oyunun güncel. En yeni sürümü kullanıyorsun. ✓', 'bos'); return; }
+                updText = 'Yeni sürüm var: ' + o.v + ' (' + (o.size > 1e6 ? Math.round(o.size / 1e6) + ' MB' : Math.round(o.size / 1e3) + ' KB') + ')' + (Array.isArray(o.notes) && o.notes.length ? '\n' + o.notes.map(n => '• ' + n).join('\n') : '');
+                updShow(updText, 'var');
+            } else if (o.t === 'p') {
+                document.getElementById('upd-bar').firstElementChild.style.width = o.pc + '%';
+                document.getElementById('upd-msg').innerText = 'İndiriliyor... %' + o.pc;
+            } else if (o.t === 'kur') {
+                if (updHost === window.desktopApp) updShow('İndirildi. Oyun şimdi kapanacak, güncellenip kendiliğinden yeniden açılacak. Bu yaklaşık bir dakika sürer.', 'iniyor');
+                else updShow('İndirildi. Açılan pencerede “Güncelle” veya “Yükle”ye, bitince “Aç”a bas. Telefon izin isterse Satranç için “Bu kaynağa izin ver”i aç.\nPencere kapandıysa “Güncelle”ye yeniden bas.', 'var');
+            } else if (o.t === 'err') updShow(String(o.m), updState === 'bakiyor' ? 'bos' : 'var');
+        }
+        (function () {
+            if (updHost) {
+                document.getElementById('upd-box').classList.remove('hidden');
+                document.getElementById('upd-ver').innerText = 'Yüklü sürüm: ' + APP_SURUM;
+                updShow('', 'bos');
+                if (updHost.onUpd) updHost.onUpd(updEvent);
+                // Güncelleme sonrası ilk açılışta haber ver
+                const old = storeGet('chess_surum');
+                storeSet('chess_surum', APP_SURUM);
+                if (old && old !== APP_SURUM) setTimeout(() => friendToast('info', 'surum', 'Oyun güncellendi 🎉', 'Artık ' + APP_SURUM + ' sürümünü kullanıyorsun.'), 6000);
+            }
+        })();
 
         // --- Hesaba bağlı ayarlar ve hesap değiştirme ---
         function saveUserSettings() {
