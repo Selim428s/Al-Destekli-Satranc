@@ -83,6 +83,11 @@
         .mate-text.hidden { display: none; }
         .mate-text span { animation: comboGel .4s cubic-bezier(.2,1.6,.4,1) both; }
         .mate-text span + span { color: #ffd23f; animation-delay: .55s; }
+        .rk-stick { position: absolute; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 3px solid rgba(255,255,255,.55); background: rgba(15,23,42,.28); pointer-events: none; }
+        .rk-stick.hidden { display: none; }
+        .rk-stick i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(255,255,255,.8); }
+        .rk-stick-r { border-color: rgba(255,90,70,.75); }
+        .rk-stick-r i { background: rgba(255,90,70,.9); }
         @keyframes comboGel { from { transform: scale(.3) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
     </style>
 </head>
@@ -142,6 +147,10 @@
                 <h2 class="text-2xl font-extrabold text-white mb-6">Oyun Modu</h2>
                 
                 <div class="space-y-4 w-full">
+                    <button onclick="openRekabet()" class="w-full py-4 text-white font-extrabold rounded-xl shadow-lg transition transform active:scale-95 border-2 border-yellow-400 text-lg" style="background:linear-gradient(100deg,#14532d,#9a3412)">
+                        <span class="block">Rekabet ⚔️</span>
+                        <span class="block text-xs font-normal text-emerald-100">3'e 3 savaş, rakip şahı yık</span>
+                    </button>
                     <button id="btn-puzzle" onclick="openPuzzle()" class="w-full py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-semibold rounded-xl shadow-lg transition transform active:scale-95 border border-yellow-400 text-md">
                         <span class="block">Günün bulmacası 🧩</span>
                         <span id="btn-puzzle-state" class="block text-xs font-normal text-emerald-100"></span>
@@ -356,6 +365,48 @@
             </div>
         </div>
 
+        <!-- 8a. REKABET -->
+        <div id="screen-rekabet" class="hidden w-full flex flex-col items-center animate-fade-in">
+            <div class="bg-emerald-700 bg-opacity-95 backdrop-blur-md p-6 rounded-2xl shadow-2xl w-full border-2 border-emerald-500 space-y-4 text-center">
+                <h2 class="text-2xl font-extrabold text-white">Rekabet</h2>
+                <p class="text-sm text-emerald-100">Taşını seç, silahınla savaş ve rakibin dev şahını yık. Maç en çok 5 dakika sürer.</p>
+                <div data-rk-pick class="grid grid-cols-5 gap-1"></div>
+                <p id="rk-info" class="text-xs font-semibold text-white"></p>
+                <p id="rk-note" class="text-xs text-amber-300 min-h-[1rem]" aria-live="polite"></p>
+                <button onclick="rkSolo()" class="w-full py-4 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow-lg border border-amber-400 text-md">Botlarla oyna</button>
+                <button onclick="openRkRoom()" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition border border-emerald-600 text-md">Arkadaşlarınla oyna</button>
+                <button onclick="openRkUpgrade()" class="w-full py-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition border border-emerald-600 text-md">Taş geliştirme</button>
+                <button onclick="showScreen('screen-play-menu')" class="w-full py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-sm">Geri</button>
+            </div>
+        </div>
+        <div id="screen-rk-upgrade" class="hidden w-full flex flex-col items-center animate-fade-in">
+            <div class="bg-emerald-700 bg-opacity-95 backdrop-blur-md p-6 rounded-2xl shadow-2xl w-full border-2 border-emerald-500 space-y-4 text-center">
+                <h2 class="text-2xl font-extrabold text-white">Taş geliştirme</h2>
+                <p class="text-xs text-emerald-100">Her maçta oynadığın taş XP kazanır. Seviye atladıkça canı ve hasarı artar.</p>
+                <div id="rk-up-list" class="space-y-2"></div>
+                <button onclick="openRekabet()" class="w-full py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-sm">Geri</button>
+            </div>
+        </div>
+        <div id="screen-rk-room" class="hidden w-full flex flex-col items-center animate-fade-in">
+            <div class="bg-emerald-700 bg-opacity-95 backdrop-blur-md p-6 rounded-2xl shadow-2xl w-full border-2 border-emerald-500 space-y-4 text-center">
+                <h2 class="text-2xl font-extrabold text-white">Arkadaş odası</h2>
+                <div data-rk-pick class="grid grid-cols-5 gap-1"></div>
+                <div id="rk-room-start" class="space-y-3">
+                    <button onclick="rkCreate()" class="w-full py-4 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow-lg border border-amber-400 text-md">Oda kur</button>
+                    <div class="flex gap-2"><input id="rk-code-input" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Oda kodu" aria-label="Oda kodu" class="flex-1 min-w-0 px-3 py-3 rounded-xl bg-emerald-900 border border-emerald-500 text-white text-center font-bold uppercase" style="letter-spacing:.2em"><button onclick="rkJoin()" class="px-5 py-3 bg-emerald-800 text-white font-bold rounded-xl border border-emerald-500">Katıl</button></div>
+                </div>
+                <div id="rk-room-in" class="hidden space-y-3">
+                    <button onclick="rkShareCode()" class="w-full py-2 bg-emerald-900 rounded-xl border border-emerald-500 text-white"><span id="rk-room-code" class="block text-3xl font-extrabold" style="letter-spacing:.25em"></span><span class="block text-xs text-emerald-100">Kodu paylaşmak için dokun</span></button>
+                    <div class="grid grid-cols-2 gap-2"><div><div class="text-xs font-bold text-white mb-1">Senin takımın</div><div id="rk-team-a" class="space-y-1"></div></div><div><div class="text-xs font-bold text-white mb-1">Rakip takım</div><div id="rk-team-b" class="space-y-1"></div></div></div>
+                    <button onclick="rkSwitchTeam()" class="w-full py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-sm">Takım değiştir</button>
+                    <div id="rk-friends" class="space-y-2"></div>
+                    <button id="btn-rk-go" onclick="rkStart()" class="w-full py-4 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow-lg border border-amber-400 text-md">Savaşı başlat</button>
+                </div>
+                <p id="rk-room-msg" aria-live="polite"></p>
+                <button onclick="openRekabet()" class="w-full py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-sm">Geri</button>
+            </div>
+        </div>
+
         <!-- 7f. FRIENDS -->
         <div id="screen-friends" class="hidden w-full flex flex-col items-center animate-fade-in">
             <div class="bg-emerald-700 bg-opacity-95 backdrop-blur-md p-6 rounded-2xl shadow-2xl w-full border-2 border-emerald-500 space-y-4">
@@ -532,6 +583,32 @@
                 <button onclick="closeGameOverModalAndMenu()" class="w-full py-2.5 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-xs">
                     Ana Menüye Dön
                 </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- REKABET SAVAŞ ALANI -->
+    <div id="rk-arena" class="hidden fixed inset-0 bg-gray-950 overflow-hidden select-none" style="z-index:40;touch-action:none;-webkit-user-select:none">
+        <div class="absolute left-0 right-0 flex items-start gap-2 px-2 pointer-events-none" style="top:max(8px,env(safe-area-inset-top))">
+            <button onclick="rkLeave()" class="pointer-events-auto px-3 py-2 bg-gray-900 bg-opacity-80 text-white text-xs font-bold rounded-lg border border-gray-600">Çık</button>
+            <div class="flex-1 min-w-0"><div class="text-[11px] font-bold text-white mb-0.5" style="text-shadow:0 1px 3px #000">Senin şahın</div><div class="h-3.5 rounded bg-gray-900 border border-gray-950 overflow-hidden"><div id="rk-k-me" class="h-full bg-blue-500" style="width:100%"></div></div></div>
+            <div id="rk-time" class="px-2 py-1 mt-1 rounded-lg bg-gray-900 bg-opacity-80 text-white text-sm font-extrabold tabular-nums"></div>
+            <div class="flex-1 min-w-0 text-right"><div class="text-[11px] font-bold text-white mb-0.5" style="text-shadow:0 1px 3px #000">Rakip şah</div><div class="h-3.5 rounded bg-gray-900 border border-gray-950 overflow-hidden flex justify-end"><div id="rk-k-op" class="h-full bg-red-500" style="width:100%"></div></div></div>
+        </div>
+        <div id="rk-arrow" class="hidden absolute left-0 right-0 flex flex-col items-center pointer-events-none" style="top:64px"><span style="width:0;height:0;border:11px solid transparent;border-top:0;border-bottom:20px solid #ff4a4a;filter:drop-shadow(0 1px 2px #000)"></span><span class="text-xs font-bold text-white mt-1" style="text-shadow:0 1px 3px #000"></span></div>
+        <div id="rk-flash" class="hidden absolute left-0 right-0 text-center text-2xl font-extrabold text-yellow-300 pointer-events-none" style="top:22%;text-shadow:0 2px 6px #000"></div>
+        <div id="rk-center" class="hidden absolute left-0 right-0 text-center text-xl font-extrabold text-white pointer-events-none" style="top:42%;text-shadow:0 2px 8px #000"></div>
+        <div id="rk-help" class="hidden absolute left-4 right-4 text-center text-sm font-semibold text-white bg-gray-900 bg-opacity-80 rounded-xl px-3 py-2 pointer-events-none" style="bottom:24px"></div>
+        <div id="rk-stick-l" class="rk-stick hidden"><i></i></div><div id="rk-stick-r" class="rk-stick rk-stick-r hidden"><i></i></div>
+        <div id="rk-end" class="hidden absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4">
+            <div class="bg-emerald-700 border-2 border-emerald-500 rounded-2xl p-6 max-w-xs w-full text-center space-y-3 shadow-2xl">
+                <h2 id="rk-end-title"></h2>
+                <p id="rk-end-stats" class="text-sm text-emerald-100 whitespace-pre-line"></p>
+                <p id="rk-end-xp" class="text-sm font-bold text-yellow-300 whitespace-pre-line"></p>
+                <div class="h-3 rounded-full bg-gray-900 overflow-hidden"><div id="rk-end-bar" class="h-full bg-yellow-400" style="width:0"></div></div>
+                <p id="rk-end-lv" class="text-xs text-emerald-100"></p>
+                <button id="btn-rk-again" onclick="rkGame && rkGame.close(); rkGame = null; rkSolo()" class="w-full py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl border border-amber-400">Tekrar oyna</button>
+                <button id="btn-rk-out" onclick="rkLeave()" class="w-full py-3 bg-gray-800 hover:bg-gray-900 text-gray-200 font-semibold rounded-xl shadow transition border border-gray-700 text-sm">Çık</button>
             </div>
         </div>
     </div>
@@ -921,7 +998,7 @@
 
         function showScreen(screenId) {
 
-            const screens = ['screen-splash', 'screen-main-menu', 'screen-play-menu', 'screen-settings-menu', 'screen-themes', 'screen-difficulty-menu', 'screen-single-menu', 'screen-custom', 'screen-tutorial', 'screen-tutorial-map', 'screen-online', 'screen-friends', 'screen-chat', 'screen-game', 'screen-history', 'screen-puzzle', 'screen-achievements'];
+            const screens = ['screen-splash', 'screen-main-menu', 'screen-play-menu', 'screen-settings-menu', 'screen-themes', 'screen-difficulty-menu', 'screen-single-menu', 'screen-custom', 'screen-tutorial', 'screen-tutorial-map', 'screen-online', 'screen-friends', 'screen-chat', 'screen-game', 'screen-history', 'screen-puzzle', 'screen-achievements', 'screen-rekabet', 'screen-rk-upgrade', 'screen-rk-room'];
             screens.forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.classList.add('hidden');
@@ -1333,6 +1410,8 @@
         }
 
         function exitGameToMenu() {
+            if (rkGame) { rkLeave(); return; }              // telefonun geri tuşu
+            rkRoomClose();
             clearTimeout(mateTimer); hideMateText();
             clearTimeout(aiTimer);
             onlineCleanup();
@@ -2884,7 +2963,7 @@
                 settings: {
                     appTheme: str(s.appTheme, 20), boardTheme: str(s.boardTheme, 20),
                     difficulty: ['easy', 'medium', 'hard', 'legend'].includes(s.difficulty) ? s.difficulty : 'medium',
-                    sound: s.sound !== false, elo: num(s.elo, 0, 4000, ELO_START), tutLv: num(s.tutLv, 0, 1000, 0), streak: cleanStreak(s.streak), ach: cleanAch(s.ach), puz: cleanPuz(s.puz)
+                    sound: s.sound !== false, elo: num(s.elo, 0, 4000, ELO_START), tutLv: num(s.tutLv, 0, 1000, 0), streak: cleanStreak(s.streak), ach: cleanAch(s.ach), puz: cleanPuz(s.puz), rk: cleanRk(s.rk)
                 },
                 matches: o.matches.slice(0, 500).filter(m => m && typeof m === 'object').map(m => ({
                     date: str(m.date, 40), title: str(m.title, 40), details: str(m.details, 200),
@@ -3161,9 +3240,13 @@
                 const m = (chats[me] || []).find(x => x.me && x.id === d.id);
                 if (m && !m.ok) { m.ok = true; saveChats(); renderChat(); }
             } else if (d.t === 'inv' && /^[A-Z0-9]{6}$/.test(d.code)) {
-                if (fVisible('screen-game')) { fSend(conn, { t: 'invno', busy: true }); return; }
+                if (rkGame || fVisible('screen-game')) { fSend(conn, { t: 'invno', busy: true }); return; }
                 fInvites[me] = d.code;
                 friendToast('inv', me, 'Maça davet', fr.name + ' seni satranç maçına davet ediyor.');
+            } else if (d.t === 'rinv' && /^[A-Z0-9]{6}$/.test(d.code)) {
+                if (rkGame || fVisible('screen-game')) return;
+                rkInvites[me] = d.code;
+                friendToast('rk', me, 'Rekabet daveti', fr.name + ' seni takımına çağırıyor.');
             } else if (d.t === 'invno') {
                 if (fInviteTo === me && !onlineStarted && fVisible('screen-online')) setOnlineStatus(fr.name + (d.busy ? ' şu an başka bir maçta.' : ' daveti reddetti.'), true);
             } else if (d.t === 'fbye') {
@@ -3244,7 +3327,7 @@
         }
 
         // --- Bildirimler: oyun içi kutu + telefon/bilgisayar bildirimi ---
-        const TOAST_BTN = { req: ['Onayla', 'Reddet'], inv: ['Kabul et', 'Reddet'], msg: ['Aç', 'Kapat'], info: [null, 'Kapat'] };
+        const TOAST_BTN = { req: ['Onayla', 'Reddet'], inv: ['Kabul et', 'Reddet'], msg: ['Aç', 'Kapat'], rk: ['Katıl', 'Reddet'], info: [null, 'Kapat'] };
         function friendToast(kind, low, title, text) {
             toastClose(kind, low);
             const box = document.createElement('div');
@@ -3266,8 +3349,8 @@
             if (kind === 'msg' || kind === 'info') setTimeout(() => box.remove(), 6000);
             playSound('move');
             try {
-                if (document.hidden && window.AndroidApp && window.AndroidApp.notifyFriend) window.AndroidApp.notifyFriend(kind, low, title, text);
-                if (window.desktopApp && window.desktopApp.notifyFriend) window.desktopApp.notifyFriend({ kind: kind, low: low, title: title, text: text, buttons: TOAST_BTN[kind] });
+                if (document.hidden && window.AndroidApp && window.AndroidApp.notifyFriend) window.AndroidApp.notifyFriend(kind === 'rk' ? 'info' : kind, low, title, text);
+                if (window.desktopApp && window.desktopApp.notifyFriend) window.desktopApp.notifyFriend({ kind: kind === 'rk' ? 'info' : kind, low: low, title: title, text: text, buttons: TOAST_BTN[kind === 'rk' ? 'info' : kind] });
             } catch (e) {}
         }
         function toastClose(kind, low) {
@@ -3277,6 +3360,7 @@
         function friendAction(kind, low, yes) {
             if (kind === 'req') friendAnswer(low, yes);
             else if (kind === 'inv') inviteAnswer(low, yes);
+            else if (kind === 'rk') rkInviteAnswer(low, yes);
             else {
                 toastClose(kind, low);
                 if (kind === 'msg' && yes && !fVisible('screen-game')) openChat(low);
@@ -3571,6 +3655,8 @@
             dost:    ['🤝', 'Dostluk maçı', 'İki kişilik bir maç bitir'],
             bulmaca1:['🧩', 'İlk bulmaca', 'Günün bulmacasını çöz'],
             bulmaca7:['🧠', 'Bulmaca kurdu', '7 bulmaca çöz'],
+            rkzafer: ['🏰', 'Şah yıkan', 'Rekabet modunda bir maç kazan'],
+            rklv5:   ['💪', 'Usta savaşçı', 'Rekabette bir taşı 5. seviyeye çıkar'],
             seri7:   ['📅', 'Bir hafta', '7 günlük seri yap'],
             seri30:  ['🗓️', 'Bir ay', '30 günlük seri yap']
         };
@@ -3919,6 +4005,786 @@
             b.classList.toggle('hidden', !nySeason());
             const l = nyLabel();
             b.innerText = '🎄 Yılbaşı arenası' + (l ? ': ' + l : '');
+        }
+
+        // ====================================================================
+        // REKABET: 3'e 3 gerçek zamanlı savaş. Amaç rakibin dev şahını yıkmak.
+        // rkSim yalnızca kuralları bilir (çizim yok); ev sahibinde çalışır.
+        // Birimler: 1 = bir kare. Yön: (sin a, cos a). Takım 0'ın şahı +z'de, takım 1'inki -z'de.
+        // ====================================================================
+        const RKP = {
+            p: { name: 'Piyon', hp: 1500, sp: 4.9, range: 1, cd: .47, dmg: 110 },
+            n: { name: 'At',    hp: 1050, sp: 5.4, range: 5, cd: .52, dmg: 110 },
+            b: { name: 'Fil',   hp: 1020, sp: 4.3, range: 8, cd: .54, dmg: 110 },
+            r: { name: 'Kale',  hp: 1650, sp: 4.0, range: 6, cd: .5, dmg: 110 },
+            q: { name: 'Vezir', hp: 1050, sp: 4.4, range: 10, cd: 1.2, dmg: 240 }
+        };
+        const RK_KING = { hp: 38000, rad: 3.5, h: 9, z: 20 }, RK_TIME = 300, RK_RAD = .36, RK_MAXLV = 10;
+        function rkMul(lv) { return 1 + .05 * (lv - 1); }
+
+        // Sonsuz tahta: duvarlar 10x10'luk bölgelerde tohumdan üretilir, iki takıma eşit olsun diye merkeze göre simetriktir
+        function rkWalls(seed) {
+            const cache = {};
+            const h = (a, b, c) => { let n = (seed ^ Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(c, 1274126177)) | 0; n = Math.imul(n ^ (n >>> 13), 1103515245); n ^= n >>> 16; return (n >>> 0) / 4294967296; };
+            const make = (i, j) => {
+                const out = [], n = h(i, j, 1) < .22 ? 1 : 2;
+                for (let k = 0; k < n; k++) {
+                    const x = Math.round(i * 10 + 1.5 + h(i, j, 10 + k) * 7) + .5, z = Math.round(j * 10 + 1 + (k * 4.5) + h(i, j, 20 + k) * 3) + .5, s = h(i, j, 30 + k);
+                    const w = s < .4 ? { x: x, z: z, hw: 1.5, hd: .5 } : s < .7 ? { x: x, z: z, hw: .5, hd: 1.5 } : { x: x, z: z, hw: 1, hd: 1 };
+                    if (Math.abs(w.x) < 7.5 && w.z > 11) continue;          // şahın ve doğma yerinin çevresi açık
+                    out.push(w);
+                }
+                return out;
+            };
+            const at = (i, j) => {
+                const key = i + ',' + j;
+                return cache[key] || (cache[key] = j >= 0 ? make(i, j) : make(-1 - i, -1 - j).map(w => ({ x: -w.x, z: -w.z, hw: w.hw, hd: w.hd })));
+            };
+            const near = (x, z, r) => {
+                const o = [], a = Math.floor((x - r - 2) / 10), b = Math.floor((x + r + 2) / 10), c = Math.floor((z - r - 2) / 10), d = Math.floor((z + r + 2) / 10);
+                for (let i = a; i <= b; i++) for (let j = c; j <= d; j++) o.push(...at(i, j));
+                return o;
+            };
+            return { near: near };
+        }
+        // Yuvarlak bir birimi duvarların ve şahların dışına iter
+        function rkPush(u, walls) {
+            walls.near(u.x, u.z, 1).forEach(w => {
+                const cx = Math.max(w.x - w.hw, Math.min(w.x + w.hw, u.x)), cz = Math.max(w.z - w.hd, Math.min(w.z + w.hd, u.z));
+                let dx = u.x - cx, dz = u.z - cz, d = Math.hypot(dx, dz);
+                if (d >= RK_RAD) return;
+                if (d < 1e-6) {                                              // merkezi duvarın içinde: en yakın kenardan çıkar
+                    const px = w.hw - Math.abs(u.x - w.x), pz = w.hd - Math.abs(u.z - w.z);
+                    if (px < pz) u.x = w.x + Math.sign(u.x - w.x || 1) * (w.hw + RK_RAD); else u.z = w.z + Math.sign(u.z - w.z || 1) * (w.hd + RK_RAD);
+                    return;
+                }
+                u.x = cx + dx / d * RK_RAD; u.z = cz + dz / d * RK_RAD;
+            });
+            [RK_KING.z, -RK_KING.z].forEach(kz => {
+                const dx = u.x, dz = u.z - kz, d = Math.hypot(dx, dz) || 1e-6, m = RK_KING.rad + RK_RAD;
+                if (d < m) { u.x = dx / d * m; u.z = kz + dz / d * m; }
+            });
+        }
+        function rkSpawn(team, slot) { const s = team ? -1 : 1; return { x: (slot - 1) * 2.6 * s, z: 14.2 * s }; }
+
+        function rkSim(seed, list) {
+            const walls = rkWalls(seed), S = { t: 0, over: null, kings: [RK_KING.hp, RK_KING.hp], units: [], shots: [], ev: [], walls: walls, sid: 0 };
+            const slots = [0, 0];
+            list.forEach((d, i) => {
+                const k = RKP[d.type], sl = slots[d.team]++, p = rkSpawn(d.team, sl), m = rkMul(d.lv);
+                S.units.push({ id: i, team: d.team, slot: sl, type: d.type, lv: d.lv, name: d.name || '', bot: !!d.bot, spread: d.spread || .2, x: p.x, z: p.z, a: d.team ? 0 : Math.PI, max: Math.round(k.hp * m), hp: Math.round(k.hp * m), dmg: k.dmg * m, cd: .5, dead: 0, calm: 0,
+                    mx: 0, mz: 0, fire: false, kills: 0, kdmg: 0, udmg: 0, ai: { next: 0, side: i % 2 ? 1 : -1, back: false, px: 0, pz: 0, stuck: 0 } });
+            });
+            const blocked = (x0, z0, x1, z1) => {                          // iki nokta arasında duvar var mı
+                const L = Math.hypot(x1 - x0, z1 - z0), ws = walls.near((x0 + x1) / 2, (z0 + z1) / 2, L / 2);
+                return ws.some(w => {
+                    let a = 0, b = 1;
+                    for (const [o, d, c, h] of [[x0, x1 - x0, w.x, w.hw + .12], [z0, z1 - z0, w.z, w.hd + .12]]) {
+                        if (Math.abs(d) < 1e-9) { if (Math.abs(o - c) > h) return false; continue; }
+                        let p = (c - h - o) / d, q = (c + h - o) / d; if (p > q) [p, q] = [q, p];
+                        a = Math.max(a, p); b = Math.min(b, q); if (a > b) return false;
+                    }
+                    return true;
+                });
+            };
+            const hurt = (u, by, dmg) => {
+                if (u.dead > 0) return;
+                u.hp -= dmg; u.calm = 0; by.udmg += Math.min(dmg, dmg + u.hp);
+                S.ev.push(['h', u.id, +u.x.toFixed(1), +u.z.toFixed(1)]);
+                if (u.hp <= 0) { u.hp = 0; u.dead = 4; by.kills++; S.ev.push(['d', u.id, +u.x.toFixed(1), +u.z.toFixed(1), by.id]); }
+            };
+            const hurtKing = (team, by, dmg, x, z) => {
+                if (S.over) return;
+                const d = Math.min(dmg, S.kings[team]);
+                S.kings[team] -= d; by.kdmg += d;
+                S.ev.push(['k', team, +x.toFixed(1), +z.toFixed(1)]);
+                if (S.kings[team] <= 0) { S.over = { win: 1 - team, why: 'king' }; S.ev.push(['K', team]); }
+            };
+            const attack = u => {
+                const k = RKP[u.type], dx = Math.sin(u.a), dz = Math.cos(u.a);
+                u.cd = k.cd;
+                if (u.type === 'p') {                                      // kılıç: önündeki 1 kare
+                    S.ev.push(['m', u.id]);
+                    const reach = (ox, oz, r) => { const ex = ox - u.x, ez = oz - u.z, d = Math.hypot(ex, ez); return d - r <= k.range + .25 && (ex * dx + ez * dz) / (d || 1) > .42; };
+                    S.units.forEach(e => { if (e.team !== u.team && !e.dead && reach(e.x, e.z, RK_RAD) && !blocked(u.x, u.z, e.x, e.z)) hurt(e, u, u.dmg); });
+                    const kz = u.team ? RK_KING.z : -RK_KING.z, d = Math.hypot(u.x, u.z - kz);
+                    if (d - RK_KING.rad <= k.range + .25 && (-u.x * dx + (kz - u.z) * dz) / d > .2) hurtKing(1 - u.team, u, u.dmg, u.x + dx, u.z + dz);
+                    return;
+                }
+                const sp = u.type === 'q' ? 19 : u.type === 'r' ? 12 : 15;
+                S.shots.push({ id: ++S.sid, x: u.x + dx * .45, z: u.z + dz * .45, vx: dx * sp, vz: dz * sp, left: k.range - .1, by: u.id, team: u.team, dmg: u.dmg, type: u.type });
+                S.ev.push(['s', u.id]);
+            };
+            const think = (u, dt) => {
+                const A = u.ai, k = RKP[u.type];
+                A.next -= dt;
+                if (A.next > 0) return;
+                A.next = .1 + Math.random() * .08;
+                const kz = u.team ? RK_KING.z : -RK_KING.z;
+                let foe = null, fd = 1e9;
+                S.units.forEach(e => { if (e.team === u.team || e.dead) return; const d = Math.hypot(e.x - u.x, e.z - u.z); if (d < fd) { fd = d; foe = e; } });
+                const kd = Math.hypot(u.x, u.z - kz) - RK_KING.rad;
+                if (u.hp < u.max * .28) A.back = true; if (u.hp > u.max * .75) A.back = false;
+                const hunt = foe && fd < (u.slot === 0 ? 5.5 : 9.5) && !(kd < k.range && fd > 4.5);      // biri şaha gider, diğerleri rakiplerle savaşır
+                let gx, gz, keep, tx, tz, td;
+                if (hunt) { gx = foe.x; gz = foe.z; keep = u.type === 'p' ? .7 : k.range * .72; tx = foe.x + foe.mx * RKP[foe.type].sp * fd / 15 * .6; tz = foe.z + foe.mz * RKP[foe.type].sp * fd / 15 * .6; td = fd - RK_RAD; }
+                else { gx = (u.slot - 1) * 2.2; gz = kz + (u.team ? -1 : 1) * RK_KING.rad; keep = u.type === 'p' ? .5 : k.range * .75; tx = 0; tz = kz; td = kd; }
+                let dx = gx - u.x, dz = gz - u.z, d = Math.hypot(dx, dz) || 1, dist = hunt ? fd : kd;
+                dx /= d; dz /= d;
+                if (A.back && foe && fd < 11) { dx = (u.x - foe.x) / (fd || 1); dz = (u.z - foe.z) / (fd || 1) + (u.team ? -.5 : .5); }
+                else if (dist < keep) { const b = dist < keep * .6 && u.type !== 'p' ? -.6 : 0, s = A.side * (hunt ? .9 : 0), ox = dx; dx = dx * b - dz * s; dz = dz * b + ox * s; if (Math.random() < .06) A.side = -A.side; }
+                // Önü duvarsa yana kıvrıl
+                const L = Math.hypot(dx, dz);
+                if (L > .05) {
+                    dx /= L; dz /= L;
+                    if (Math.hypot(u.x - A.px, u.z - A.pz) < .12) { if (++A.stuck > 3) { A.side = -A.side; A.stuck = -6; } } else if (A.stuck > 0) A.stuck = 0; else if (A.stuck < 0) A.stuck++;
+                    const free = a => { const c = Math.cos(a), s = Math.sin(a), x = dx * c - dz * s, z = dx * s + dz * c, e = { x: u.x + x * 1.1, z: u.z + z * 1.1 }, f = { x: e.x, z: e.z }; rkPush(f, walls); return Math.hypot(e.x - f.x, e.z - f.z) < .05 && !blocked(u.x, u.z, u.x + x * 1.5, u.z + z * 1.5) ? [x, z] : null; };
+                    for (const a of [0, .6, -.6, 1.15, -1.15, 1.7, -1.7, 2.4]) { const v = free(a * A.side); if (v) { [dx, dz] = v; break; } }
+                    u.mx = dx; u.mz = dz;
+                } else u.mx = u.mz = 0;
+                A.px = u.x; A.pz = u.z;
+                const clear = td <= k.range + .1 && !blocked(u.x, u.z, hunt ? foe.x : u.x + (0 - u.x) * .2, hunt ? foe.z : u.z + (kz - u.z) * .2);
+                u.a = clear || td < k.range + 2 ? Math.atan2(tx - u.x, tz - u.z) + (Math.random() - .5) * u.spread : (u.mx || u.mz) ? Math.atan2(u.mx, u.mz) : u.a;
+                u.fire = clear;
+            };
+            S.input = (id, x, z, a, f) => {
+                const u = S.units[id];
+                if (!u || u.bot || ![x, z, a].every(Number.isFinite)) return;
+                const L = Math.hypot(x, z), m = L > 1 ? 1 / L : 1;
+                u.mx = x * m; u.mz = z * m; u.a = a; u.fire = !!f;
+            };
+            S.step = dt => {
+                if (S.over) return;
+                S.t += dt;
+                S.units.forEach(u => {
+                    if (u.dead > 0) {
+                        u.dead -= dt;
+                        if (u.dead <= 0) { const p = rkSpawn(u.team, u.slot); u.dead = 0; u.hp = u.max; u.x = p.x; u.z = p.z; u.cd = .4; u.ai.back = false; S.ev.push(['r', u.id]); }
+                        return;
+                    }
+                    if (u.bot) think(u, dt);
+                    const sp = RKP[u.type].sp;
+                    u.x += u.mx * sp * dt; u.z += u.mz * sp * dt;
+                    rkPush(u, walls);
+                    u.cd = Math.max(0, u.cd - dt);
+                    if (u.fire && !u.cd) { attack(u); u.calm = Math.min(u.calm, 2); }
+                    u.calm += dt;
+                    if (u.calm > 4 && u.hp < u.max) u.hp = Math.min(u.max, u.hp + u.max * .13 * dt);        // 4 sn sakin kalınca iyileşir
+                });
+                for (let i = 0; i < S.units.length; i++) for (let j = i + 1; j < S.units.length; j++) {
+                    const a = S.units[i], b = S.units[j]; if (a.dead || b.dead) continue;
+                    const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
+                    if (d < RK_RAD * 2 && d > 1e-6) { const q = (RK_RAD * 2 - d) / 2; a.x -= dx / d * q; a.z -= dz / d * q; b.x += dx / d * q; b.z += dz / d * q; }
+                }
+                S.shots = S.shots.filter(s => {
+                    const n = 2;
+                    for (let i = 0; i < n; i++) {
+                        const ox = s.x, oz = s.z, l = Math.min(s.left, Math.hypot(s.vx, s.vz) * dt / n), v = Math.hypot(s.vx, s.vz);
+                        s.x += s.vx / v * l; s.z += s.vz / v * l; s.left -= l;
+                        if (blocked(ox, oz, s.x, s.z)) { S.ev.push(['w', +s.x.toFixed(1), +s.z.toFixed(1)]); return false; }
+                        const e = S.units.find(u => u.team !== s.team && !u.dead && Math.hypot(u.x - s.x, u.z - s.z) < RK_RAD + .2);
+                        if (e) { hurt(e, S.units[s.by], s.dmg); return false; }
+                        const kz = s.team ? RK_KING.z : -RK_KING.z;
+                        if (Math.hypot(s.x, s.z - kz) < RK_KING.rad + .1) { hurtKing(1 - s.team, S.units[s.by], s.dmg, s.x, s.z); return false; }
+                        if (Math.hypot(s.x, s.z + kz) < RK_KING.rad) return false;                              // kendi şahından geçmez
+                        if (s.left <= 1e-4) return false;
+                    }
+                    return true;
+                });
+                if (!S.over && S.t >= RK_TIME) { const [a, b] = S.kings; S.over = { win: a === b ? -1 : a > b ? 0 : 1, why: 'time' }; }
+            };
+            return S;
+        }
+
+        // --- Rekabet: ilerleme (taş başına XP ve seviye) ---
+        const RK_TYPES = ['p', 'n', 'b', 'r', 'q'];
+        const RK_NEED = { n: 4, b: 6, r: 7 };                               // en iyi günlük seri; vezir için Zor'u yen
+        const RK_ICON = { p: 'P', n: 'N', b: 'B', r: 'R', q: 'Q' };
+        let rk = { xp: {}, pick: 'p' };
+        function cleanRk(o) {
+            const r = { xp: {}, pick: 'p' };
+            if (o && typeof o === 'object') {
+                RK_TYPES.forEach(t => { const x = o.xp && o.xp[t]; if (Number.isFinite(x) && x > 0) r.xp[t] = Math.min(Math.floor(x), 1e6); });
+                if (RK_TYPES.includes(o.pick)) r.pick = o.pick;
+            }
+            return r;
+        }
+        function rkLevel(xp) {                                              // her seviye bir öncekinden 100 XP fazla ister
+            let lv = 1, left = xp || 0;
+            while (lv < RK_MAXLV && left >= lv * 100) { left -= lv * 100; lv++; }
+            return { lv: lv, have: lv < RK_MAXLV ? left : 0, need: lv < RK_MAXLV ? lv * 100 : 0 };
+        }
+        function rkOpen(t) { return t === 'p' || (t === 'q' ? !!ach.zor : streak.best >= RK_NEED[t]); }
+        function rkLockText(t) { return t === 'q' ? 'Zor seviyeyi yen' : RK_NEED[t] + ' günlük seri'; }
+        function rkPick() { return rkOpen(rk.pick) ? rk.pick : 'p'; }
+        function rkStat(t, lv) { const m = rkMul(lv); return { hp: Math.round(RKP[t].hp * m), dmg: Math.round(RKP[t].dmg * m) }; }
+
+        function openRekabet() { rkRoomClose(); renderRekabet(); showScreen('screen-rekabet'); }
+        function rkChoose(t) {
+            if (!rkOpen(t)) { document.getElementById('rk-note').innerText = RKP[t].name + ' kilitli. Açmak için: ' + rkLockText(t) + '.'; return; }
+            rk.pick = t; saveUserSettings(); renderRekabet();
+            if (rkNet) rkRoomChange();
+        }
+        function rkPickerHtml() {
+            const on = rkPick();
+            return RK_TYPES.map(t => {
+                const o = rkOpen(t), l = rkLevel(rk.xp[t]);
+                return '<button onclick="rkChoose(\'' + t + '\')" aria-pressed="' + (t === on) + '" class="rounded-xl border-2 p-1 text-white ' + (t === on ? 'border-yellow-400 bg-emerald-900' : 'border-emerald-600 bg-emerald-800') + '">' +
+                    '<span class="block w-10 h-10 mx-auto" style="' + (o ? '' : 'opacity:.4') + '">' + (pieceSvgs[RK_ICON[t]] || '') + '</span><span class="block text-xs font-bold">' + RKP[t].name + '</span><span class="block text-[11px] text-emerald-100">' + (o ? 'Sv. ' + l.lv : '🔒') + '</span></button>';
+            }).join('');
+        }
+        function renderRekabet() {
+            const t = rkPick(), l = rkLevel(rk.xp[t]), s = rkStat(t, l.lv);
+            document.querySelectorAll('[data-rk-pick]').forEach(el => { el.innerHTML = rkPickerHtml(); });
+            document.getElementById('rk-info').innerText = RKP[t].name + ': ' + s.hp + ' can, ' + s.dmg + ' hasar, ' + RKP[t].range + ' kare menzil';
+            document.getElementById('rk-note').innerText = '';
+        }
+        function openRkUpgrade() {
+            document.getElementById('rk-up-list').innerHTML = RK_TYPES.map(t => {
+                const o = rkOpen(t), l = rkLevel(rk.xp[t]), s = rkStat(t, l.lv), n = l.lv < RK_MAXLV ? rkStat(t, l.lv + 1) : null, pc = l.need ? Math.round(100 * l.have / l.need) : 100;
+                return '<div class="bg-emerald-900 border border-emerald-600 rounded-xl p-3 flex items-center gap-3 text-left"><span class="w-12 h-12 flex-none" style="' + (o ? '' : 'opacity:.4') + '">' + (pieceSvgs[RK_ICON[t]] || '') + '</span><div class="flex-1 min-w-0">' +
+                    '<div class="flex justify-between text-sm font-bold text-white"><span>' + RKP[t].name + '</span><span class="text-yellow-300">Seviye ' + l.lv + '</span></div>' +
+                    '<div class="h-2.5 rounded-full bg-gray-900 overflow-hidden my-1"><div class="h-full bg-yellow-400" style="width:' + pc + '%"></div></div>' +
+                    '<div class="text-xs text-emerald-100">' + (o ? (l.need ? l.have + ' / ' + l.need + ' XP' : 'En yüksek seviye') : '🔒 ' + rkLockText(t)) + '</div>' +
+                    '<div class="text-xs text-gray-200">Can ' + s.hp + (n ? ' → ' + n.hp : '') + ', hasar ' + s.dmg + (n ? ' → ' + n.dmg : '') + ', menzil ' + RKP[t].range + '</div></div></div>';
+            }).join('');
+            showScreen('screen-rk-upgrade');
+        }
+
+        // --- Rekabet: maçı başlat ---
+        let rkGame = null;                                                  // açık savaş alanı
+        function rkLoad3d(ok) {
+            const bad = m => openModalWithCloseButton(m);
+            const go = () => { try { ok(); } catch (e) { console.error(e); rkGame = null; document.getElementById('rk-arena').classList.add('hidden'); rkRoomClose(); bad('Rekabet modu 3D ister ama bu cihaz 3D görünümü desteklemiyor.'); } };
+            if (typeof THREE !== 'undefined') { go(); return; }
+            const s = document.createElement('script');
+            s.src = THREE_SRC; s.onload = go; s.onerror = () => { s.remove(); bad('3D bileşeni yüklenemedi. İnternetini kontrol edip tekrar dene.'); };
+            document.head.appendChild(s);
+        }
+        function rkMyLevel() { return rkLevel(rk.xp[rkPick()]).lv; }
+        // Boş yerleri botla doldurur: takım başına 3
+        function rkRoster(people) {
+            const avg = Math.max(1, Math.round(people.reduce((a, p) => a + p.lv, 0) / people.length)), out = [], bag = () => RK_TYPES[Math.floor(Math.random() * 5)];
+            [0, 1].forEach(t => {
+                const h = people.filter(p => p.team === t);
+                h.forEach(p => out.push({ team: t, type: p.type, lv: p.lv, name: p.name, bot: false, who: p.who }));
+                const human = people.some(p => p.team === t);
+                for (let i = h.length; i < 3; i++) out.push({ team: t, type: bag(), lv: avg, name: '', bot: true, spread: human ? .2 : .36 });
+            });
+            return out;
+        }
+        function rkSeed() { return Math.floor(Math.random() * 2147483647); }
+        function rkSolo() {
+            rkRoomClose();
+            rkLoad3d(() => {
+                const list = rkRoster([{ team: 0, type: rkPick(), lv: rkMyLevel(), name: currentUser || 'Sen', who: 'me' }]), seed = rkSeed();
+                rkGame = rkArena({ seed: seed, list: list, me: list.findIndex(u => u.who === 'me'), sim: rkSim(seed, list) });
+            });
+        }
+        function rkLeave() {
+            if (!rkGame) return;
+            const inRoom = !!rkNet, running = !rkGame.ended;
+            rkGame.close(); rkGame = null;
+            if (inRoom && running) { openRekabet(); return; }                // maç sürerken çıkan odadan da çıkar
+            if (inRoom) { renderRkRoom(); showScreen('screen-rk-room'); } else openRekabet();
+        }
+        function rkFinish(G, win, st) {                                     // XP burada verilir
+            const mine = G.list[G.me], won = win === mine.team, t = mine.type, before = rkLevel(rk.xp[t]).lv;
+            const gain = Math.min(320, 15 + Math.round(st[1] / 220 + st[2] / 120) + st[0] * 10 + (won ? 70 : 0));
+            rk.xp[t] = (rk.xp[t] || 0) + gain;
+            const l = rkLevel(rk.xp[t]), up = l.lv > before, s = rkStat(t, l.lv);
+            saveUserSettings();
+            markStreak();
+            if (won) award('rkzafer');
+            if (l.lv >= 5) award('rklv5');
+            document.getElementById('rk-end-title').innerText = win < 0 ? 'Berabere' : won ? 'Kazandın!' : 'Kaybettin';
+            document.getElementById('rk-end-title').className = 'text-3xl font-extrabold ' + (won ? 'text-yellow-300' : 'text-white');
+            document.getElementById('rk-end-stats').innerText = 'Yok ettiğin taş: ' + st[0] + '\nŞaha verdiğin hasar: ' + Math.round(st[1]);
+            document.getElementById('rk-end-xp').innerText = '+' + gain + ' XP (' + RKP[t].name + ')' + (up ? '\nSeviye ' + l.lv + ' oldu! Can ' + s.hp + ', hasar ' + s.dmg : '');
+            document.getElementById('rk-end-bar').style.width = (l.need ? Math.round(100 * l.have / l.need) : 100) + '%';
+            document.getElementById('rk-end-lv').innerText = l.need ? 'Seviye ' + l.lv + ', ' + l.have + ' / ' + l.need + ' XP' : 'En yüksek seviye';
+            document.getElementById('btn-rk-again').classList.toggle('hidden', !!rkNet);
+            document.getElementById('btn-rk-out').innerText = rkNet ? 'Odaya dön' : 'Çık';
+            document.getElementById('rk-end').classList.remove('hidden');
+            playSound(won ? 'win' : 'lose');
+            if (up && soundOn) [523, 659, 784, 1047].forEach((f, i) => playTone(f, .5 + i * .09, .3, 'triangle', .16));
+        }
+
+        // --- Rekabet: savaş alanı (çizim, kontroller, ses) ---
+        function rkArena(G) {
+            const root = document.getElementById('rk-arena'), $ = id => document.getElementById(id);
+            const mine = G.list[G.me], flip = mine.team ? -1 : 1, walls = G.sim ? G.sim.walls : rkWalls(G.seed);
+            const col = h => new THREE.Color(h).convertSRGBToLinear(), rnd = (a, b) => a + Math.random() * (b - a);
+            const R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+            R.outputEncoding = THREE.sRGBEncoding;
+            R.shadowMap.enabled = true;
+            const cv = R.domElement;
+            cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
+            root.insertBefore(cv, root.firstChild);
+            root.classList.remove('hidden');
+            ['rk-end', 'rk-center'].forEach(i => $(i).classList.add('hidden'));
+            const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1, .5, 90);
+            scene.background = new THREE.Color('#8fb6cf'); scene.fog = new THREE.Fog(new THREE.Color('#8fb6cf').convertSRGBToLinear(), 30, 58);
+            scene.background.convertSRGBToLinear();
+            scene.add(new THREE.HemisphereLight(0xffffff, 0x6b7d6a, .42));
+            const sun = new THREE.DirectionalLight(0xfff0d8, .66), SO = [-7 * flip, 15, 6 * flip];
+            sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -.002;
+            Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 17, bottom: -15, near: 1, far: 45 });
+            scene.add(sun, sun.target);
+
+            // Sonsuz tahta: zemin oyuncuyla birlikte 2 karelik adımlarla kayar
+            const css = getComputedStyle(document.documentElement), v = (n, d) => css.getPropertyValue(n).trim() || d;
+            const fc = document.createElement('canvas'); fc.width = fc.height = 64;
+            const fx2 = fc.getContext('2d');
+            [[0, 0, '--sq-light', '#ebecd0'], [32, 0, '--sq-dark', '#739552'], [0, 32, '--sq-dark', '#739552'], [32, 32, '--sq-light', '#ebecd0']].forEach(([x, y, n, d]) => { fx2.fillStyle = v(n, d); fx2.fillRect(x, y, 32, 32); });
+            const ft = new THREE.CanvasTexture(fc); ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(64, 64); ft.encoding = THREE.sRGBEncoding; ft.anisotropy = 4;
+            const floor = new THREE.Mesh(new THREE.PlaneGeometry(128, 128), new THREE.MeshStandardMaterial({ map: ft, roughness: .9 }));
+            floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+            const wallM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: col('#8d7f6c'), roughness: .85 }), 260), capM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: col('#c9b998'), roughness: .8 }), 260);
+            [wallM, capM].forEach(m => { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); });
+            let wallKey = '';
+            const M4 = new THREE.Matrix4(), Q0 = new THREE.Quaternion(), P3 = new THREE.Vector3(), S3 = new THREE.Vector3();
+            const layWalls = (x, z) => {
+                const k = Math.floor(x / 6) + ',' + Math.floor(z / 6);
+                if (k === wallKey) return;
+                wallKey = k;
+                const l = walls.near(x, z, 30).slice(0, 260);
+                l.forEach((w, i) => {
+                    wallM.setMatrixAt(i, M4.compose(P3.set(w.x, .6, w.z), Q0, S3.set(w.hw * 2, 1.2, w.hd * 2)));
+                    capM.setMatrixAt(i, M4.compose(P3.set(w.x, 1.27, w.z), Q0, S3.set(w.hw * 2 + .14, .16, w.hd * 2 + .14)));
+                });
+                [wallM, capM].forEach(m => { m.count = l.length; m.instanceMatrix.needsUpdate = true; });
+            };
+
+            // Taşlar, silahlar, şahlar
+            const geo = pieceGeometries3d(), skin = [new THREE.MeshStandardMaterial({ color: col('#fff3dc'), roughness: .45 }), new THREE.MeshStandardMaterial({ color: col('#3b3b45'), roughness: .4 })];
+            const steel = new THREE.MeshStandardMaterial({ color: col('#cfd6e2'), roughness: .25, metalness: .4 }), wood = new THREE.MeshStandardMaterial({ color: col('#6b4426'), roughness: .8 }), gold = new THREE.MeshStandardMaterial({ color: col('#ffc233'), roughness: .35, metalness: .3, emissive: col('#7a4a00'), emissiveIntensity: .5 }), orbM = new THREE.MeshStandardMaterial({ color: col('#7ad7ff'), emissive: col('#2aa8ff'), emissiveIntensity: .9 }), iron = new THREE.MeshStandardMaterial({ color: col('#2c3038'), roughness: .5, metalness: .4 });
+            const part = (g, m, x, y, z, rx) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); if (rx) o.rotation.x = rx; o.castShadow = true; return o; };
+            const H2 = Math.PI / 2;
+            const WEAPON = {
+                p: () => [part(new THREE.BoxGeometry(.07, .03, .62), steel, 0, 0, .44), part(new THREE.BoxGeometry(.26, .06, .06), gold, 0, 0, .12), part(new THREE.BoxGeometry(.06, .06, .18), wood, 0, 0, 0)],
+                n: () => [part(new THREE.CylinderGeometry(.03, .035, 1.1, 8), wood, 0, 0, .3, H2), part(new THREE.ConeGeometry(.08, .28, 8), steel, 0, 0, .97, H2)],
+                b: () => [part(new THREE.CylinderGeometry(.03, .03, 1.0, 8), wood, 0, 0, .15, H2), part(new THREE.SphereGeometry(.12, 14, 10), orbM, 0, 0, .7)],
+                r: () => [part(new THREE.CylinderGeometry(.13, .17, .7, 14), iron, 0, 0, .25, H2), part(new THREE.TorusGeometry(.14, .035, 8, 16), gold, 0, 0, .58)],
+                q: () => [part(new THREE.CylinderGeometry(.03, .04, .9, 8), gold, 0, 0, .2, H2), part(new THREE.OctahedronGeometry(.17), gold, 0, 0, .78)]
+            };
+            const label = (txt, c) => {
+                const k = document.createElement('canvas'); k.width = 256; k.height = 48;
+                const g = k.getContext('2d'); g.font = '800 30px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 7; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText(txt, 128, 25, 250); g.fillStyle = c; g.fillText(txt, 128, 25, 250);
+                const t = new THREE.CanvasTexture(k); t.encoding = THREE.sRGBEncoding;
+                return new THREE.Mesh(new THREE.PlaneGeometry(2.2, .41), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, fog: false }));
+            };
+            const flat = (c, o) => new THREE.MeshBasicMaterial({ color: col(c), transparent: true, opacity: o, depthTest: false, fog: false });
+            const TOP = { p: 1.15, n: 1.4, b: 1.45, r: 1.2, q: 1.65 };
+            const U = G.list.map((d, i) => {
+                const g = new THREE.Group(), body = new THREE.Group(), me = i === G.me, ally = d.team === mine.team;
+                const m = new THREE.Mesh(geo[d.type], skin[d.team]); m.castShadow = true; if (d.type === 'n') m.rotation.y = -H2;
+                const w = new THREE.Group(); w.add(...WEAPON[d.type]()); w.position.set(-.4, .48, .1);
+                body.add(m, w);
+                const ring = new THREE.Mesh(new THREE.RingGeometry(.42, .54, 32), new THREE.MeshBasicMaterial({ color: col(me ? '#ffd21f' : ally ? '#2f9bff' : '#ff3b3b'), transparent: true, opacity: .95, depthWrite: false })); ring.rotation.x = -H2; ring.position.y = .02;
+                const hud = new THREE.Group(), bg = new THREE.Mesh(new THREE.PlaneGeometry(1.14, .2), flat('#101418', .85)), fg = new THREE.Mesh(new THREE.PlaneGeometry(1.06, .12), flat(me ? '#ffd21f' : ally ? '#37c464' : '#ff4a4a', 1));
+                bg.renderOrder = 10; fg.renderOrder = 11; fg.position.z = .01; hud.add(bg, fg);
+                if (!d.bot) { const n = label(me ? 'Sen' : d.name, '#ffffff'); n.position.y = .32; n.renderOrder = 12; hud.add(n); }
+                hud.position.y = TOP[d.type] + .25;
+                g.add(body, ring, hud); scene.add(g);
+                const p = rkSpawn(d.team, G.list.slice(0, i).filter(q => q.team === d.team).length);
+                return { g: g, body: body, w: w, hud: hud, fg: fg, x: p.x, z: p.z, a: d.team ? 0 : Math.PI, hp: 1, dead: 0, mx: 0, mz: 0, swing: 0, hit: 0, walk: 0, alive: true };
+            });
+            const kings = [0, 1].map(t => {
+                const mt = skin[t].clone(); mt.transparent = true;
+                const m = new THREE.Mesh(geo.k, mt); m.scale.set(RK_KING.rad / .38, RK_KING.h / 1.61, RK_KING.rad / .38); m.castShadow = true;
+                m.position.set(0, 0, t ? -RK_KING.z : RK_KING.z); scene.add(m);
+                const ring = new THREE.Mesh(new THREE.RingGeometry(3.7, 4.05, 56), new THREE.MeshBasicMaterial({ color: col(t === mine.team ? '#2f9bff' : '#ff3b3b'), transparent: true, opacity: .9, depthWrite: false })); ring.rotation.x = -H2; ring.position.set(0, .02, m.position.z); scene.add(ring);
+                return { m: m, shake: 0, down: 0 };
+            });
+
+            // Kırık parçaları: tek çizimde 320 parça
+            const NP = 320, pm = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .6, flatShading: true }), NP), pt = [];
+            pm.frustumCulled = false; pm.castShadow = true; scene.add(pm);
+            const white = new THREE.Color(1, 1, 1), E3 = new THREE.Euler();
+            for (let i = 0; i < NP; i++) { pt.push({ life: 0 }); pm.setColorAt(i, white); pm.setMatrixAt(i, M4.makeScale(0, 0, 0)); }
+            let pi = 0;
+            const shards = (x, y, z, n, size, pow, c, spread) => {
+                for (let i = 0; i < n; i++) {
+                    const a = rnd(0, 6.283), s = rnd(.2, 1) * pow;
+                    pt[pi] = { x: x + rnd(-spread, spread), y: y + rnd(-spread, spread) * .6, z: z + rnd(-spread, spread), vx: Math.cos(a) * s, vy: rnd(.5, 1.3) * pow, vz: Math.sin(a) * s, r: rnd(0, 6), w: rnd(-9, 9), s: size * rnd(.5, 1.2), life: rnd(.9, 1.7) * (size > .3 ? 2 : 1) };
+                    pm.setColorAt(pi, col(c)); pi = (pi + 1) % NP;
+                }
+                pm.instanceColor.needsUpdate = true;
+            };
+            const SKINC = ['#fff3dc', '#4a4a56'];
+
+            // Mermiler
+            const shotGeo = { n: new THREE.ConeGeometry(.09, .5, 8).rotateX(H2), b: new THREE.SphereGeometry(.17, 12, 8), r: new THREE.SphereGeometry(.2, 12, 8), q: new THREE.OctahedronGeometry(.26) }, shotMat = { n: steel, b: orbM, r: iron, q: gold }, shots = {};
+            // Nişan göstergesi
+            const aimG = new THREE.PlaneGeometry(.5, 1); aimG.rotateX(-H2); aimG.translate(0, 0, .5);
+            const aimM = new THREE.Mesh(mine.type === 'p' ? new THREE.RingGeometry(.5, 1.6, 24, 1, -Math.PI / 2 - 1.13, 2.26).rotateX(-H2).rotateY(Math.PI) : aimG, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide }));
+            if (mine.type !== 'p') aimM.scale.set(1, 1, RKP[mine.type].range);
+            scene.add(aimM);
+
+            // ---- Kontroller: hareket ve nişan tamamen oyuncuda ----
+            const keys = {}, ctl = { x: 0, z: 0, a: mine.team ? 0 : Math.PI, fire: false, aiming: false, mouse: null, mdown: false }, sticks = { L: null, R: null };
+            const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -.4), hitP = new THREE.Vector3();
+            const stickEl = { L: $('rk-stick-l'), R: $('rk-stick-r') };
+            const showStick = (k, s) => { const el = stickEl[k]; el.classList.toggle('hidden', !s); if (!s) return; el.style.left = s.x0 + 'px'; el.style.top = s.y0 + 'px'; const d = Math.hypot(s.dx, s.dy) || 1, m = Math.min(46, d); el.firstElementChild.style.transform = 'translate(' + s.dx / d * m + 'px,' + s.dy / d * m + 'px)'; };
+            const onDown = e => {
+                if (G.ended) return;
+                if (e.pointerType === 'mouse') { if (e.button === 0) ctl.mdown = true; ctl.mouse = [e.clientX, e.clientY]; return; }
+                const k = e.clientX < innerWidth / 2 ? 'L' : 'R';
+                if (sticks[k]) return;
+                sticks[k] = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 };
+                try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+                showStick(k, sticks[k]);
+            };
+            const onMove = e => {
+                if (e.pointerType === 'mouse') { ctl.mouse = [e.clientX, e.clientY]; return; }
+                ['L', 'R'].forEach(k => { const s = sticks[k]; if (s && s.id === e.pointerId) { s.dx = e.clientX - s.x0; s.dy = e.clientY - s.y0; showStick(k, s); } });
+            };
+            const onUp = e => {
+                if (e.pointerType === 'mouse') { ctl.mdown = false; return; }
+                ['L', 'R'].forEach(k => { if (sticks[k] && sticks[k].id === e.pointerId) { sticks[k] = null; showStick(k, null); } });
+            };
+            const onKey = e => { if (/^(input|textarea)$/i.test(e.target.tagName || '')) return; const d = e.type === 'keydown'; if (/^(Key[WASD]|Arrow|Space)/.test(e.code)) { keys[e.code] = d; e.preventDefault(); } };
+            const onBlur = () => { Object.keys(keys).forEach(k => { keys[k] = false; }); ctl.mdown = false; sticks.L = sticks.R = null; showStick('L', null); showStick('R', null); };
+            cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove); cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel', onUp); cv.addEventListener('contextmenu', e => e.preventDefault());
+            window.addEventListener('keydown', onKey); window.addEventListener('keyup', onKey); window.addEventListener('blur', onBlur);
+            const readInput = () => {
+                let sx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), sy = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
+                if (sticks.L) { const d = Math.hypot(sticks.L.dx, sticks.L.dy), m = d < 8 ? 0 : Math.min(1, d / 46); sx = sticks.L.dx / (d || 1) * m; sy = sticks.L.dy / (d || 1) * m; }
+                const L = Math.hypot(sx, sy); if (L > 1) { sx /= L; sy /= L; }
+                ctl.x = sx * flip; ctl.z = sy * flip;
+                ctl.fire = !!(ctl.mdown || keys.Space); ctl.aiming = false;
+                const u = U[G.me];
+                if (sticks.R) {
+                    const r = sticks.R, d = Math.hypot(r.dx, r.dy);
+                    if (d > 12) { ctl.a = Math.atan2(r.dx * flip, r.dy * flip); ctl.aiming = true; }
+                    ctl.fire = true;
+                } else if (ctl.mouse) {
+                    const b = cv.getBoundingClientRect();
+                    ray.setFromCamera({ x: (ctl.mouse[0] - b.left) / b.width * 2 - 1, y: 1 - (ctl.mouse[1] - b.top) / b.height * 2 }, cam);
+                    if (ray.ray.intersectPlane(ground, hitP)) ctl.a = Math.atan2(hitP.x - u.x, hitP.z - u.z);
+                    ctl.aiming = true;
+                } else if (L > .1) ctl.a = Math.atan2(ctl.x, ctl.z);          // nişan alınmıyorsa yürüdüğü yöne bakar
+            };
+
+            // ---- Olaylar: ses ve efekt ----
+            const near = (x, z) => Math.hypot(x - U[G.me].x, z - U[G.me].z) < 15;
+            let shakeCam = 0, tickSnd = 0;
+            const snd = f => { const n = performance.now(); if (soundOn && n - tickSnd > 28) { tickSnd = n; f(); } };
+            const onEvent = e => {
+                const k = e[0], u = U[e[1]];
+                if (k === 's' || k === 'm') { u.swing = .22; if (near(u.x, u.z)) snd(() => { const t = G.list[e[1]].type, vol = e[1] === G.me ? 1 : .45; if (t === 'p') playClick(0, .28 * vol, 2600); else if (t === 'r') playTone(150, 0, .2, 'sine', .4 * vol, 50); else if (t === 'n') playTone(700, 0, .1, 'triangle', .14 * vol, 300); else if (t === 'b') playTone(900, 0, .16, 'sine', .14 * vol, 1500); else playTone(1300, 0, .25, 'triangle', .16 * vol, 420); }); }
+                else if (k === 'h') { u.hit = .16; if (near(e[2], e[3])) { shards(e[2], .7, e[3], 4, .07, 2.4, SKINC[G.list[e[1]].team], .15); snd(() => playClick(0, e[1] === G.me ? .6 : .3, rnd(1100, 1900))); } if (e[1] === G.me) { shakeCam = Math.max(shakeCam, .09); if (navigator.vibrate) try { navigator.vibrate(18); } catch (x) {} } }
+                else if (k === 'd') { shards(e[2], .6, e[3], 20, .17, 4, SKINC[G.list[e[1]].team], .28); if (near(e[2], e[3]) && soundOn) { playTone(120, 0, .3, 'sine', .5, 40); for (let i = 0; i < 6; i++) playClick(i * .03, rnd(.25, .6), rnd(1100, 3200)); } if (e[1] === G.me && navigator.vibrate) try { navigator.vibrate(90); } catch (x) {} if (e[4] === G.me) flashText('Yok ettin! 💥'); }
+                else if (k === 'k') { kings[e[1]].shake = .12; shards(e[2], rnd(.6, 2.4), e[3], 3, .12, 3, SKINC[e[1]], .2); if (near(e[2], e[3])) snd(() => playClick(0, .35, rnd(700, 1300))); }
+                else if (k === 'w') { if (near(e[1], e[2])) shards(e[1], .7, e[2], 3, .06, 1.8, '#b8a888', .1); }
+                else if (k === 'K') { const t = kings[e[1]]; t.down = .001; t.m.visible = false; const z = t.m.position.z; for (let y = 1; y < 9; y += 1.15) shards(0, y, z, 26, .62, 5.5, SKINC[e[1]], y < 2 ? 2.6 : 1.3); shakeCam = .5; if (soundOn) { playTone(70, 0, .9, 'sine', .9, 28); for (let i = 0; i < 16; i++) playClick(rnd(0, .8), rnd(.4, .95), rnd(600, 2600)); } if (navigator.vibrate) try { navigator.vibrate([120, 50, 200]); } catch (x) {} }
+            };
+            let ftT = null;
+            const flashText = t => { const el = $('rk-flash'); el.innerText = t; el.classList.remove('hidden'); clearTimeout(ftT); ftT = setTimeout(() => el.classList.add('hidden'), 1100); };
+
+            // ---- Ana döngü ----
+            let last = 0, acc = 0, dead = false, size = '', sendT = 0, endT = 0, hudT = 0, clock = 0, evOut = [], now0 = performance.now();
+            const camP = new THREE.Vector3(), lookP = new THREE.Vector3();
+            const simStep = dt => {                                          // ev sahibi ve tek kişilik
+                const s = G.sim;
+                if (!G.ended) s.input(G.me, ctl.x, ctl.z, ctl.a, ctl.fire);
+                acc = Math.min(.25, acc + dt);
+                while (acc >= 1 / 60) { s.step(1 / 60); acc -= 1 / 60; }
+                s.ev.forEach(e => { evOut.push(e); onEvent(e); }); s.ev.length = 0;
+            };
+            const loop = now => {
+                if (dead) return;
+                requestAnimationFrame(loop);
+                const dt = Math.min(.05, last ? Math.max(0, now - last) / 1000 : .016); last = now; clock += dt;
+                const w = root.clientWidth, h = root.clientHeight, sk = w + 'x' + h;
+                if (!w || !h) return;
+                if (sk !== size) { size = sk; R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 58 : 46; cam.updateProjectionMatrix(); }
+                readInput();
+                const s = G.sim;
+                if (s) simStep(dt);
+                const me = U[G.me];
+                U.forEach((u, i) => {
+                    const d = G.list[i], sp = RKP[d.type].sp;
+                    let alive, hp, tx, tz, ta, mv;
+                    if (s) { const q = s.units[i]; alive = !q.dead; hp = q.hp / q.max; tx = q.x; tz = q.z; ta = q.a; mv = Math.hypot(q.mx, q.mz); u.dead = q.dead; u.x = tx; u.z = tz; u.a = ta; }
+                    else {
+                        const q = G.net && G.net.u[i]; if (!q) return;
+                        alive = !q[4]; hp = q[3] / 1000; u.dead = q[4]; mv = Math.hypot(q[5], q[6]);
+                        if (!alive || !u.alive) { u.x = q[0]; u.z = q[1]; u.a = q[2]; }
+                        else if (i === G.me) {                                // kendi taşın gecikmesiz hareket eder, ev sahibine yavaşça uyar
+                            u.x += ctl.x * sp * dt; u.z += ctl.z * sp * dt; rkPush(u, walls); u.a = ctl.a; mv = Math.hypot(ctl.x, ctl.z);
+                            const ex = q[0] - u.x, ez = q[1] - u.z, er = Math.hypot(ex, ez), f = er > 2.5 ? 1 : Math.min(1, dt * (mv < .05 ? 6 : er > 1.1 ? 3 : .8));
+                            u.x += ex * f; u.z += ez * f;
+                        } else {
+                            q[0] += q[5] * sp * dt; q[1] += q[6] * sp * dt;
+                            const f = Math.min(1, dt * 12); u.x += (q[0] - u.x) * f; u.z += (q[1] - u.z) * f;
+                            let da = (q[2] - u.a) % 6.28319; if (da > Math.PI) da -= 6.28319; if (da < -Math.PI) da += 6.28319; u.a += da * f;
+                        }
+                    }
+                    u.alive = alive; u.g.visible = alive; if (!alive) return;
+                    u.walk += mv * dt * 11; u.swing = Math.max(0, u.swing - dt); u.hit = Math.max(0, u.hit - dt);
+                    u.g.position.set(u.x, 0, u.z); u.body.rotation.y = u.a; u.body.position.y = Math.abs(Math.sin(u.walk)) * .09 * mv; u.body.rotation.z = Math.sin(u.walk) * .07 * mv;
+                    const k = u.swing / .22, hs = 1 + u.hit * .9; u.body.scale.set(hs, 1 / hs, hs);
+                    if (d.type === 'p') { u.w.rotation.y = k ? 1.5 - 3 * (1 - k) : 0; u.w.position.z = .1 + .2 * Math.sin(k * 3.14); } else u.w.position.z = .1 - .28 * Math.sin(k * 3.14);
+                    u.fg.scale.x = Math.max(.001, hp); u.fg.position.x = -.53 * (1 - hp); u.hud.quaternion.copy(cam.quaternion);
+                });
+                // mermiler
+                const live = {}, SL = s ? s.shots.map(q => [q.id, q.x, q.z, q.vx, q.vz, q.type]) : G.net ? G.net.s : [];
+                SL.forEach(q => {
+                    if (!s) { q[1] += q[3] * dt; q[2] += q[4] * dt; }
+                    live[q[0]] = 1;
+                    let m = shots[q[0]];
+                    if (!m) { m = shots[q[0]] = new THREE.Mesh(shotGeo[q[5]], shotMat[q[5]]); m.castShadow = true; scene.add(m); }
+                    m.position.set(q[1], .55, q[2]); m.rotation.y = Math.atan2(q[3], q[4]); if (q[5] === 'q') m.rotation.z = clock * 12;
+                });
+                Object.keys(shots).forEach(k => { if (!live[k]) { scene.remove(shots[k]); delete shots[k]; } });
+                // kırıklar
+                for (let i = 0; i < NP; i++) {
+                    const q = pt[i]; if (q.life <= 0) { if (q.on) { pm.setMatrixAt(i, M4.makeScale(0, 0, 0)); q.on = false; } continue; }
+                    q.on = true; q.life -= dt; q.vy -= 13 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.r += q.w * dt;
+                    if (q.y < q.s * .5 && q.vy < 0) { q.y = q.s * .5; q.vy *= -.35; q.vx *= .6; q.vz *= .6; q.w *= .5; }
+                    const z = q.s * Math.min(1, Math.max(0, q.life) * 3);
+                    pm.setMatrixAt(i, M4.compose(P3.set(q.x, q.y, q.z), qTmp.setFromEuler(E3.set(q.r, q.r * .7, 0)), S3.set(z, z, z)));
+                }
+                pm.instanceMatrix.needsUpdate = true;
+                // kamera: taşın arkasında ve yukarısında; maç bitince yıkılan şaha döner
+                const over = G.over, tall = w < h;
+                let cx = me.x, cz = me.z;
+                if (over && over.win >= 0 && endT > .1) { const k = Math.min(1, endT / .9), e = k * k * (3 - 2 * k), kz = over.win === 0 ? -RK_KING.z : RK_KING.z; cx += (0 - cx) * e; cz += (kz - cz) * e; }
+                lookP.set(cx, 0, cz - (tall ? 2.4 : 1.4) * flip); camP.set(cx, tall ? 12.4 : 11.5, cz + (tall ? 6.6 : 7.6) * flip);
+                if (over && endT > .1) camP.z += 5 * flip * Math.min(1, endT / .9);
+                cam.position.copy(camP); cam.lookAt(lookP);
+                if (shakeCam > .004) { cam.position.x += rnd(-shakeCam, shakeCam); cam.position.y += rnd(-shakeCam, shakeCam); shakeCam *= Math.pow(.01, dt); } else shakeCam = 0;
+                floor.position.set(Math.round(cx / 2) * 2, 0, Math.round(cz / 2) * 2); layWalls(cx, cz);
+                sun.position.set(cx + SO[0], SO[1], cz + SO[2]); sun.target.position.set(cx, 0, cz - 2 * flip);
+                kings.forEach((k, t) => {
+                    const kz = k.m.position.z, off = (kz - cz) * flip, hide = !over && off > 1 && off < 14 && Math.abs(cx) < 6;      // kameranın önünü kapatıyorsa saydamlaşır
+                    k.m.material.opacity += ((hide ? .22 : 1) - k.m.material.opacity) * Math.min(1, dt * 8); k.m.material.depthWrite = k.m.material.opacity > .9;
+                    k.shake = Math.max(0, k.shake - dt); k.m.position.x = k.shake ? rnd(-.05, .05) : 0;
+                });
+                aimM.visible = me.alive && ctl.aiming && !over; aimM.position.set(me.x, .03, me.z); aimM.rotation.y = ctl.a;
+                R.render(scene, cam);
+                // arayüz
+                hudT -= dt;
+                if (hudT <= 0) {
+                    hudT = .1;
+                    const K = s ? s.kings.map(q => q / RK_KING.hp) : G.net ? G.net.k.map(q => q / 1000) : [1, 1], T = s ? s.t : G.net ? G.net.T : 0, left = Math.max(0, Math.ceil(RK_TIME - T));
+                    $('rk-k-me').style.width = 100 * K[mine.team] + '%'; $('rk-k-op').style.width = 100 * K[1 - mine.team] + '%';
+                    $('rk-time').innerText = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+                    const c = $('rk-center'); c.classList.toggle('hidden', me.alive || !!over); if (!me.alive) c.innerText = 'Yeniden doğuyorsun: ' + Math.max(1, Math.ceil(me.dead));
+                    const ez = mine.team ? RK_KING.z : -RK_KING.z, dx = -me.x * flip, dz = (ez - me.z) * flip, dist = Math.hypot(dx, dz) - RK_KING.rad, ar = $('rk-arrow');
+                    ar.classList.toggle('hidden', dist < 11 || !!over); ar.firstElementChild.style.transform = 'rotate(' + Math.atan2(dx, -dz) + 'rad)'; ar.lastElementChild.innerText = Math.round(dist) + ' kare';
+                }
+                // ağ
+                if (rkNet && !G.ended) {
+                    sendT -= dt;
+                    if (sendT <= 0) { sendT = rkNet.role === 'host' ? 1 / 15 : 1 / 20; if (rkNet.role === 'host') rkBroadcastState(G, evOut); else rkToHost({ t: 'ri', x: +ctl.x.toFixed(2), z: +ctl.z.toFixed(2), a: +ctl.a.toFixed(3), f: ctl.fire ? 1 : 0 }); evOut = []; }
+                } else evOut = [];
+                if (s && s.over && !G.over) { G.over = s.over; if (rkNet) { rkBroadcastState(G, evOut); evOut = []; rkBroadcast({ t: 're', win: s.over.win, st: s.units.map(q => [q.kills, Math.round(q.kdmg), Math.round(q.udmg)]) }); } const q = s.units[G.me]; G.stat = [q.kills, q.kdmg, q.udmg]; }
+                if (G.over) { endT += dt; if (endT > 2.8 && !G.ended) { G.ended = true; onBlur(); rkFinish(G, G.over.win, G.stat); } }
+            };
+            const qTmp = new THREE.Quaternion();
+            G.ended = false; G.over = null; G.event = onEvent;
+            G.close = () => {
+                dead = true;
+                window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); window.removeEventListener('blur', onBlur);
+                clearTimeout(ftT); $('rk-flash').classList.add('hidden');
+                stickEl.L.classList.add('hidden'); stickEl.R.classList.add('hidden');
+                scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+                R.dispose(); try { R.forceContextLoss(); } catch (e) {} cv.remove(); root.classList.add('hidden');
+            };
+            G._ = { U: U, kings: kings, ctl: ctl, cam: cam, R: R };
+            $('rk-help').innerText = matchMedia('(pointer: coarse)').matches ? 'Solda parmağını sürükle: yürü. Sağda sürükle: nişan al ve ateş et.' : 'WASD: yürü. Fare: nişan al. Sol tık: ateş et.';
+            $('rk-help').classList.remove('hidden'); setTimeout(() => $('rk-help').classList.add('hidden'), 6500);
+            requestAnimationFrame(loop);
+            return G;
+        }
+
+        // --- Rekabet: arkadaş odası. Ev sahibi maçı hesaplar, diğerleri yalnızca tuşlarını gönderir ---
+        const RK_PREFIX = 'aisatranc-r-';
+        let rkNet = null;            // { role, peer, code, conn (misafir), people: [{ id, name, type, lv, team, conn }], busy }
+        function rkMe() { return { name: currentUser, type: rkPick(), lv: rkMyLevel() }; }
+        function rkMsg(t, bad) { const e = document.getElementById('rk-room-msg'); e.innerText = t || ''; e.className = 'text-xs min-h-[1.25rem] ' + (bad ? 'text-red-300 font-semibold' : 'text-emerald-100'); }
+        function rkRoomClose() {
+            const n = rkNet; rkNet = null;
+            if (!n) return;
+            clearTimeout(n.timer);
+            (n.people || []).forEach(p => { if (p.conn) fSend(p.conn, { t: 'rx' }); });
+            if (n.conn) fSend(n.conn, { t: 'rx' });
+            setTimeout(() => { try { n.peer.destroy(); } catch (e) {} }, 300);
+        }
+        function openRkRoom() {
+            rkRoomClose();
+            if (!currentUser) { openModalWithCloseButton('Arkadaşlarınla oynamak için önce hesap aç.'); return; }
+            if (typeof Peer === 'undefined') { openModalWithCloseButton('Çevrimiçi bağlantı yüklenemedi. İnternetini kontrol et.'); return; }
+            document.getElementById('rk-code-input').value = '';
+            rkMsg(''); renderRkRoom(); showScreen('screen-rk-room');
+        }
+        function rkLost(msg) {                                               // bağlantı koptu veya oda kapandı
+            const n = rkNet; rkNet = null;
+            if (!n) return;
+            clearTimeout(n.timer);
+            try { n.peer.destroy(); } catch (e) {}
+            if (rkGame && !rkGame.ended) { rkGame.close(); rkGame = null; }
+            if (rkGame) return;                                              // sonuç ekranı açıksa dursun
+            renderRkRoom(); showScreen('screen-rk-room'); rkMsg(msg, true);
+        }
+        function rkCreate(attempt) {
+            rkRoomClose();
+            const code = genRoomCode(), n = { role: 'host', code: '', people: [Object.assign({ id: 0, team: 0 }, rkMe())], next: 1 };
+            try { n.peer = new Peer(RK_PREFIX + code, onlinePeerOptions()); } catch (e) { rkMsg('Oda açılamadı.', true); return; }
+            rkNet = n; rkMsg('Oda hazırlanıyor...'); renderRkRoom();
+            n.timer = setTimeout(() => { if (rkNet === n && !n.code) rkLost('Oyun sunucusuna ulaşılamadı. Biraz sonra tekrar dene.'); }, 12000);
+            n.peer.on('open', () => { if (rkNet !== n) return; clearTimeout(n.timer); n.code = code; rkMsg('Kodu arkadaşlarına gönder veya listeden çağır. Boş yerlere bot gelir.'); renderRkRoom(); });
+            n.peer.on('error', e => {
+                if (rkNet !== n) return;
+                if (e && e.type === 'unavailable-id' && (attempt || 0) < 4) { rkCreate((attempt || 0) + 1); return; }
+                if (!n.code) rkLost(onlineErrMsg(e));
+            });
+            n.peer.on('disconnected', () => { if (rkNet === n) try { if (!n.peer.destroyed) n.peer.reconnect(); } catch (e) {} });
+            n.peer.on('connection', c => {
+                c.on('data', d => { if (rkNet === n && d && typeof d === 'object') rkHostData(n, c, d); });
+                const gone = () => { if (rkNet === n) rkDrop(n, c); };
+                c.on('close', gone); c.on('error', gone);
+            });
+        }
+        function rkDrop(n, c) {
+            const p = n.people.find(q => q.conn === c);
+            if (!p) return;
+            n.people = n.people.filter(q => q !== p);
+            if (rkGame && rkGame.sim && !rkGame.ended) { const i = rkGame.list.findIndex(u => u.who === p.id); if (i >= 0) { const u = rkGame.sim.units[i]; u.bot = true; u.fire = false; } }   // ayrılanın yerini bot alır
+            rkShare(); renderRkRoom();
+        }
+        function rkHostData(n, c, d) {
+            const p = n.people.find(q => q.conn === c);
+            if (!p) {
+                if (d.t !== 'rj') return;
+                const name = typeof d.name === 'string' ? d.name.trim().slice(0, 20) : '';
+                if (!name || isBlockedName(name) || n.people.length >= 6) { fSend(c, { t: 'rno', why: 'Oda dolu.' }); return; }
+                if (rkGame && !rkGame.ended) { fSend(c, { t: 'rno', why: 'Maç başlamış. Bitince tekrar dene.' }); return; }
+                const cnt = [0, 1].map(t => n.people.filter(q => q.team === t).length);
+                n.people.push({ id: n.next++, conn: c, name: name, type: RK_TYPES.includes(d.type) ? d.type : 'p', lv: Math.max(1, Math.min(RK_MAXLV, Math.floor(+d.lv) || 1)), team: cnt[1] < cnt[0] ? 1 : 0 });
+                playSound('move'); rkShare(); renderRkRoom();
+                return;
+            }
+            if (d.t === 'ri') { if (rkGame && rkGame.sim) { const i = rkGame.list.findIndex(u => u.who === p.id); if (i >= 0) rkGame.sim.input(i, d.x, d.z, d.a, d.f); } }
+            else if (d.t === 'rp') { if (RK_TYPES.includes(d.type)) { p.type = d.type; p.lv = Math.max(1, Math.min(RK_MAXLV, Math.floor(+d.lv) || 1)); rkShare(); renderRkRoom(); } }
+            else if (d.t === 'rt') { rkMoveTeam(n, p); rkShare(); renderRkRoom(); }
+            else if (d.t === 'rx') { rkDrop(n, c); setTimeout(() => { try { c.close(); } catch (e) {} }, 200); }
+        }
+        function rkMoveTeam(n, p) { if (n.people.filter(q => q.team !== p.team).length < 3) p.team = 1 - p.team; }
+        function rkBroadcast(o) { if (rkNet) rkNet.people.forEach(p => { if (p.conn) fSend(p.conn, o); }); }
+        function rkShare() { const n = rkNet; if (n && n.role === 'host') { const l = n.people.map(p => ({ id: p.id, name: p.name, type: p.type, lv: p.lv, team: p.team })); n.people.forEach(p => { if (p.conn) fSend(p.conn, { t: 'rl', l: l, you: p.id, code: n.code }); }); } }
+        function rkBroadcastState(G, ev) {
+            const s = G.sim, r = v => Math.round(v * 100) / 100;
+            rkBroadcast({ t: 'ru', T: r(s.t), k: s.kings.map(q => Math.ceil(q / RK_KING.hp * 1000)), u: s.units.map(u => [r(u.x), r(u.z), r(u.a), Math.ceil(u.hp / u.max * 1000), r(u.dead), r(u.mx), r(u.mz)]), s: s.shots.map(q => [q.id, r(q.x), r(q.z), r(q.vx), r(q.vz), q.type]), e: ev });
+        }
+        function rkStart() {
+            const n = rkNet;
+            if (!n || n.role !== 'host' || !n.code) return;
+            rkLoad3d(() => {
+                const list = rkRoster(n.people.map(p => ({ team: p.team, type: p.type, lv: p.lv, name: p.name, who: p.id }))), seed = rkSeed();
+                n.people.forEach(p => { if (p.conn) fSend(p.conn, { t: 'rs', seed: seed, list: list, me: list.findIndex(u => u.who === p.id) }); });
+                rkGame = rkArena({ seed: seed, list: list, me: list.findIndex(u => u.who === 0), sim: rkSim(seed, list) });
+            });
+        }
+        function rkJoin() {
+            const code = String(document.getElementById('rk-code-input').value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+            if (code.length !== 6) { rkMsg('6 haneli oda kodunu yaz.', true); return; }
+            rkRoomClose();
+            const n = { role: 'guest', code: code, people: [], you: -1 };
+            try { n.peer = new Peer(onlinePeerOptions()); } catch (e) { rkMsg('Bağlantı başlatılamadı.', true); return; }
+            rkNet = n; rkMsg('Odaya bağlanılıyor...'); renderRkRoom();
+            n.timer = setTimeout(() => { if (rkNet === n && n.you < 0) rkLost('Odaya bağlanılamadı. Kodu kontrol edip tekrar dene.'); }, 20000);
+            n.peer.on('error', e => { if (rkNet === n && n.you < 0) rkLost(onlineErrMsg(e)); });
+            n.peer.on('open', () => {
+                if (rkNet !== n) return;
+                const c = n.conn = n.peer.connect(RK_PREFIX + code, { reliable: true, serialization: 'json' });
+                c.on('open', () => fSend(c, Object.assign({ t: 'rj' }, rkMe())));
+                c.on('data', d => { if (rkNet === n && d && typeof d === 'object') rkGuestData(n, d); });
+                const gone = () => { if (rkNet === n) rkLost('Oda kapandı.'); };
+                c.on('close', gone); c.on('error', gone);
+            });
+        }
+        function rkToHost(o) { if (rkNet && rkNet.conn) fSend(rkNet.conn, o); }
+        function rkCleanList(l) {
+            if (!Array.isArray(l) || l.length !== 6) return null;
+            const o = l.map(d => d && RK_TYPES.includes(d.type) && (d.team === 0 || d.team === 1) ? { team: d.team, type: d.type, lv: Math.max(1, Math.min(RK_MAXLV, Math.floor(+d.lv) || 1)), name: String(d.name || '').slice(0, 20), bot: !!d.bot } : null);
+            return o.every(Boolean) ? o : null;
+        }
+        function rkGuestData(n, d) {
+            if (d.t === 'rno') { rkLost(typeof d.why === 'string' ? d.why.slice(0, 80) : 'Odaya girilemedi.'); return; }
+            if (d.t === 'rx') { rkLost('Oda sahibi odayı kapattı.'); return; }
+            if (d.t === 'rl' && Array.isArray(d.l)) {
+                clearTimeout(n.timer);
+                n.people = d.l.slice(0, 6).filter(p => p && RK_TYPES.includes(p.type)).map(p => ({ id: p.id, name: String(p.name || '').slice(0, 20), type: p.type, lv: Math.floor(+p.lv) || 1, team: p.team ? 1 : 0 }));
+                n.you = d.you; rkMsg('Oda sahibinin başlatması bekleniyor.'); renderRkRoom();
+            } else if (d.t === 'rs') {
+                const list = rkCleanList(d.list);
+                if (!list || !Number.isInteger(d.me) || !list[d.me] || !Number.isInteger(d.seed)) return;
+                if (rkGame) { rkGame.close(); rkGame = null; }
+                rkLoad3d(() => { rkGame = rkArena({ seed: d.seed, list: list, me: d.me, sim: null }); });
+            } else if (d.t === 'ru') {
+                const G = rkGame, num = (a, len) => Array.isArray(a) && a.length >= len && a.slice(0, len).every(Number.isFinite);
+                if (!G || G.sim || !Array.isArray(d.u) || d.u.length !== 6 || !d.u.every(u => num(u, 7)) || !num(d.k, 2) || !Array.isArray(d.s)) return;
+                G.net = { u: d.u, k: d.k, T: +d.T || 0, s: d.s.filter(q => num(q, 5) && 'nbrq'.includes(q[5])).slice(0, 80) };
+                (Array.isArray(d.e) ? d.e : []).slice(0, 80).forEach(e => {
+                    if (!Array.isArray(e)) return;
+                    const k = e[0], unit = Number.isInteger(e[1]) && e[1] >= 0 && e[1] < 6, king = e[1] === 0 || e[1] === 1, xy = Number.isFinite(e[2]) && Number.isFinite(e[3]);
+                    if (((k === 's' || k === 'm') && unit) || ((k === 'h' || k === 'd') && unit && xy) || (k === 'k' && king && xy) || (k === 'K' && king) || (k === 'w' && Number.isFinite(e[1]) && Number.isFinite(e[2]))) G.event(e);
+                });
+            } else if (d.t === 're') {
+                const G = rkGame, st = d.st && d.st[G ? G.me : 0];
+                if (!G || G.sim || G.over || ![-1, 0, 1].includes(d.win)) return;
+                G.stat = Array.isArray(st) && st.slice(0, 3).every(Number.isFinite) ? st.map(x => Math.max(0, Math.min(x, 200000))) : [0, 0, 0];
+                G.over = { win: d.win };
+            }
+        }
+        function rkRoomChange() {
+            const n = rkNet; if (!n) return;
+            if (n.role === 'host') { Object.assign(n.people[0], rkMe()); rkShare(); renderRkRoom(); } else rkToHost(Object.assign({ t: 'rp' }, rkMe()));
+        }
+        function rkSwitchTeam() { const n = rkNet; if (!n) return; if (n.role === 'host') { rkMoveTeam(n, n.people[0]); rkShare(); renderRkRoom(); } else rkToHost({ t: 'rt' }); }
+        function rkInvite(low, b) { const ok = rkNet && rkNet.code && fSend(fLinks[low], { t: 'rinv', code: rkNet.code }); b.innerText = ok ? 'Çağrıldı ✓' : 'Ulaşılamadı'; b.disabled = true; }
+        const rkInvites = {};
+        function rkInviteAnswer(low, yes) {
+            const code = rkInvites[low]; delete rkInvites[low]; toastClose('rk', low);
+            if (!code || !yes || rkGame || onlineMatchRunning()) return;
+            openRkRoom(); if (!currentUser) return;
+            document.getElementById('rk-code-input').value = code; rkJoin();
+        }
+        function rkShareCode() {
+            if (!rkNet || !rkNet.code) return;
+            const t = 'Satranç Rekabet modunda oynayalım! Oda kodum: ' + rkNet.code;
+            if (window.AndroidApp && window.AndroidApp.share) window.AndroidApp.share(t);
+            else if (navigator.share) navigator.share({ text: t }).catch(() => {});
+            else try { navigator.clipboard.writeText(t).then(() => rkMsg('Kod kopyalandı.'), () => {}); } catch (e) {}
+        }
+        function renderRkRoom() {
+            const n = rkNet, on = !!n, $ = id => document.getElementById(id), host = on && n.role === 'host', you = on ? (host ? 0 : n.you) : -1;
+            document.querySelectorAll('[data-rk-pick]').forEach(el => { el.innerHTML = rkPickerHtml(); });
+            $('rk-room-start').classList.toggle('hidden', on);
+            $('rk-room-in').classList.toggle('hidden', !on || (!host && you < 0));
+            $('rk-room-code').innerText = on && n.code ? n.code : '······';
+            $('btn-rk-go').classList.toggle('hidden', !host);
+            $('btn-rk-go').disabled = !(host && n.code); $('btn-rk-go').style.opacity = host && n.code ? 1 : .5;
+            if (!on) return;
+            const my = n.people.find(p => p.id === you), mt = my ? my.team : 0;
+            [['rk-team-a', mt], ['rk-team-b', 1 - mt]].forEach(([id, t]) => {
+                const el = $(id); el.innerHTML = '';
+                const l = n.people.filter(p => p.team === t);
+                for (let i = 0; i < 3; i++) {
+                    const p = l[i], d = document.createElement('div');
+                    d.className = 'flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-left ' + (p ? 'bg-emerald-900 text-white font-bold' : 'bg-emerald-800 text-emerald-200');
+                    if (p) { const ic = document.createElement('span'); ic.className = 'w-6 h-6 flex-none'; ic.innerHTML = pieceSvgs[RK_ICON[p.type]] || ''; const nm = document.createElement('span'); nm.className = 'truncate'; nm.textContent = (p.id === you ? 'Sen' : p.name) + ', Sv. ' + p.lv; d.append(ic, nm); } else d.textContent = 'Bot';
+                    el.appendChild(d);
+                }
+            });
+            const fl = $('rk-friends'); fl.innerHTML = '';
+            if (host && n.code) F.list.filter(f => fLinks[fLow(f.name)] && !n.people.some(p => fLow(p.name) === fLow(f.name))).slice(0, 8).forEach(f => fl.appendChild(friendRow(f.name, 'Çevrimiçi', [['Çağır', b => rkInvite(fLow(f.name), b), 'bg-emerald-600 border-emerald-400']], true)));
         }
 
         // --- 3D seçenekleri: savaş modu, taş takımı, arena (bu cihazda saklanır) ---
@@ -5125,7 +5991,7 @@
 
         // --- Hesaba bağlı ayarlar ve hesap değiştirme ---
         function saveUserSettings() {
-            storeSet('chess_settings_' + (currentUser || '_guest'), JSON.stringify({ appTheme: currentAppTheme, boardTheme: currentBoardTheme, difficulty: selectedDifficulty, sound: soundOn, elo: playerElo, tutLv: tutProgress, streak: streak, ach: ach, puz: puz }));
+            storeSet('chess_settings_' + (currentUser || '_guest'), JSON.stringify({ appTheme: currentAppTheme, boardTheme: currentBoardTheme, difficulty: selectedDifficulty, sound: soundOn, elo: playerElo, tutLv: tutProgress, streak: streak, ach: ach, puz: puz, rk: rk }));
         }
 
         function setDifficultyQuiet(d) {
@@ -5162,7 +6028,7 @@
             const prevWasGuest = !currentUser;
             currentUser = name;
             if (!existed) {
-                if (!prevWasGuest) { playerElo = ELO_START; tutProgress = 0; streak = cleanStreak(null); ach = {}; puz = cleanPuz(null); }   // yeni hesap sıfırdan başlar
+                if (!prevWasGuest) { playerElo = ELO_START; tutProgress = 0; streak = cleanStreak(null); ach = {}; puz = cleanPuz(null); rk = cleanRk(null); }   // yeni hesap sıfırdan başlar
                 saveUserSettings();                                               // ayarlar kopyalanır
             }
             registerAccount(name);
@@ -5184,7 +6050,7 @@
                 soundOn = (s.sound !== false);
                 if (typeof s.elo === 'number') playerElo = s.elo;
                 streak = cleanStreak(s.streak);
-                ach = cleanAch(s.ach); puz = cleanPuz(s.puz);
+                ach = cleanAch(s.ach); puz = cleanPuz(s.puz); rk = cleanRk(s.rk);
                 if (typeof s.tutLv === 'number') tutProgress = Math.max(0, Math.min(TUT_LEVELS.length, s.tutLv));
                 else if (typeof s.tut === 'number' && s.tut >= TUT_STEPS.length) tutProgress = 1;   // eski sürümde tüm adımları bitirmişse
             } else {
